@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: itsheaven-api
+  datasource:
+    url: ${APP_DATABASE_URL:jdbc:postgresql://localhost:5432/itsheaven}
+    username: ${APP_DATABASE_USERNAME:itsheaven}
+    password: ${APP_DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${APP_DATABASE_POOL_SIZE:10}
+  flyway:
+    locations: ${APP_FLYWAY_LOCATIONS:filesystem:database/migrations}
+    validate-migration-naming: true
+    clean-disabled: true
+  jackson:
+    default-property-inclusion: non_null
+    property-naming-strategy: SNAKE_CASE
+
+server:
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  share:
+    token-pepper: ${APP_SHARE_TOKEN_PEPPER:${APP_TOKEN_SIGNING_KEY:local-development-token-signing-key-change-me}}
+  storage:
+    provider: ${APP_STORAGE_PROVIDER:local}
+    upload-base-url: ${APP_STORAGE_UPLOAD_BASE_URL:local://uploads}
+    display-base-url: ${APP_STORAGE_DISPLAY_BASE_URL:local://media}
+    callback-signing-key: ${APP_STORAGE_CALLBACK_SIGNING_KEY:${APP_TOKEN_SIGNING_KEY:local-development-token-signing-key-change-me}}
+    upload-intent-ttl: ${APP_STORAGE_UPLOAD_INTENT_TTL:15m}
+  security:
+    data-encryption-key: ${APP_DATA_ENCRYPTION_KEY}
+    token-signing-key: ${APP_TOKEN_SIGNING_KEY:local-development-token-signing-key-change-me}
+    access-token-ttl: ${APP_ACCESS_TOKEN_TTL:15m}
+    refresh-token-ttl: ${APP_REFRESH_TOKEN_TTL:30d}
+    wechat-login-mode: ${APP_WECHAT_LOGIN_MODE:local}
+    wechat-app-id: ${APP_WECHAT_APP_ID:local-miniapp}
+    wechat-app-secret: ${APP_WECHAT_APP_SECRET:}
+    wechat-api-base-url: ${APP_WECHAT_API_BASE_URL:https://api.weixin.qq.com}
+    wechat-request-timeout: ${APP_WECHAT_REQUEST_TIMEOUT:3s}

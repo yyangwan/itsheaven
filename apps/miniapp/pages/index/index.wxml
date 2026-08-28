@@ -1,0 +1,49 @@
+<view class="page">
+  <view class="hero">
+    <text class="brand">宠它一生</text>
+    <text class="eyebrow">一段被好好记住的生命</text>
+    <text class="title">把一生，\n好好收藏。</text>
+    <text class="copy">默认私密，由你决定何时、与谁分享。机构只交付邀请，认领后不能查看你的纪念内容。</text>
+  </view>
+
+  <view class="notice">{{message}}</view>
+
+  <view class="privacy-card" wx:if="{{!loggedIn}}">
+    <checkbox-group bindchange="onPrivacyChange">
+      <label class="privacy-check"><checkbox value="accepted" checked="{{privacyAccepted}}" color="#8a6552"/><text>我已阅读隐私提示，同意使用微信临时登录凭证建立账号会话。服务端不会把 appsecret 放在小程序中。</text></label>
+    </checkbox-group>
+    <label class="field"><text>昵称（选填）</text><input maxlength="80" value="{{nickname}}" bindinput="onNicknameInput" placeholder="例如：团团的家人"/></label>
+    <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="login">微信安全登录</button>
+  </view>
+
+  <view class="session-card" wx:if="{{loggedIn}}">
+    <view><text class="session-title">主人账号已登录</text><text class="session-copy">会话过期时会安全轮换，无需重复操作。</text></view>
+    <button class="text-button" bindtap="logout" disabled="{{busy}}">退出</button>
+  </view>
+
+  <view class="owned" wx:if="{{loggedIn && memorials.length}}">
+    <text class="owned-title">我的纪念空间</text>
+    <button class="owned-row" wx:for="{{memorials}}" wx:key="id" data-id="{{item.id}}" bindtap="openOwnedMemorial"><view><text class="owned-name">{{item.pet.name}}</text><text class="owned-meta">{{item.pet.species}} · {{item.status}} · {{item.privacy == 'LINK' ? '持链接可见' : '仅你可见'}}</text></view><text>›</text></button>
+  </view>
+
+  <button class="return-card" wx:if="{{rememberedMemorialId && !memorials.length}}" bindtap="openMemorial">
+    <view><text class="return-label">继续整理</text><text class="return-title">回到上次的纪念空间</text></view><text>›</text>
+  </button>
+
+  <view class="entry-card">
+    <text class="card-number">01</text><text class="card-title">认领机构邀请</text>
+    <text class="card-copy">扫描机构二维码会自动带入凭证，也可以手动粘贴。认领成功后，机构不再拥有内容权限。</text>
+    <label class="field"><text>认领凭证</text><input value="{{claimToken}}" bindinput="onClaimTokenInput" placeholder="粘贴 claim token"/></label>
+    <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="claim">确认并认领</button>
+  </view>
+
+  <view class="entry-card">
+    <text class="card-number">02</text><text class="card-title">自己创建</text>
+    <text class="card-copy">不需要机构邀请。从一个名字开始，其余回忆以后慢慢补上。</text>
+    <label class="field"><text>宠物名字</text><input maxlength="80" value="{{createName}}" bindinput="onCreateNameInput" placeholder="它叫什么名字"/></label>
+    <label class="field"><text>宠物类型</text><picker range="{{speciesOptions}}" value="{{speciesIndex}}" bindchange="onSpeciesChange"><view class="picker">{{speciesOptions[speciesIndex]}}<text>⌄</text></view></picker></label>
+    <button class="secondary" loading="{{busy}}" disabled="{{busy}}" bindtap="createMemorial">创建私密纪念空间</button>
+  </view>
+
+  <text class="footer-note">宠物资料、时间线和留言正文由服务端加密保存。分享链接可随时撤销。</text>
+</view>

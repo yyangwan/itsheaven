@@ -1,0 +1,12 @@
+{
+  "pages": ["pages/index/index", "pages/memorial/index"],
+  "window": {
+    "navigationBarTitleText": "宠它一生",
+    "navigationBarBackgroundColor": "#f4efe6",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f4efe6",
+    "enablePullDownRefresh": false
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,17 @@
+.idea/
+.vscode/
+*.iml
+target/
+**/target/
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.env
+.env.*
+!.env.example
+.tools/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo

@@ -1,0 +1,1556 @@
+openapi: 3.1.0
+info:
+  title: 宠它一生 API
+  version: 0.1.0
+  description: 第二阶段契约；所有响应都带 request_id，主人端和后台端均使用服务端签发会话。
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /api/v1
+security:
+  - BearerAuth: []
+paths:
+  /auth/wechat-miniapp/login:
+    post:
+      operationId: loginWechatMiniapp
+      summary: 微信小程序登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WechatMiniappLoginRequest'
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /auth/staff/login:
+    post:
+      operationId: loginStaff
+      summary: 机构和运营后台账号登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffLoginRequest'
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /auth/staff/reauth:
+    post:
+      operationId: reauthStaff
+      summary: 后台敏感操作二次验证
+      description: 验证当前员工密码和可选TOTP后，为当前会话开启短时高权限窗口。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffReauthRequest'
+      responses:
+        '200':
+          description: 二次验证成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReauthResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: 使用 refresh token 轮换会话
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: 刷新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: 注销当前会话
+      responses:
+        '200':
+          description: 注销成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmptyResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+  /organizations/{organization_id}/staff:
+    get:
+      operationId: listOrganizationStaff
+      summary: 查询机构员工
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffListResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+    post:
+      operationId: createOrganizationStaff
+      summary: 创建机构员工
+      description: 需要当前员工已完成后台二次验证。机构管理员只能授予机构角色，不能授予 PLATFORM_ADMIN。
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStaffRequest'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffCreatedResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /organizations/{organization_id}/staff/{staff_id}/roles:
+    patch:
+      operationId: updateOrganizationStaffRoles
+      summary: 修改员工角色
+      description: 需要当前员工已完成后台二次验证；修改后目标员工现有会话会失效。机构管理员不能授予或管理 PLATFORM_ADMIN。
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/StaffId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStaffRolesRequest'
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /organizations/{organization_id}/staff/{staff_id}/status:
+    patch:
+      operationId: updateOrganizationStaffStatus
+      summary: 冻结、恢复或标记员工离职
+      description: 需要当前员工已完成后台二次验证；冻结和离职会撤销目标员工现有会话。机构管理员不能管理 PLATFORM_ADMIN。
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/StaffId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStaffStatusRequest'
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /organizations/{organization_id}/staff/{staff_id}/totp/reset:
+    post:
+      operationId: resetOrganizationStaffTotp
+      summary: 重置员工TOTP
+      description: 需要当前员工已完成后台二次验证；返回的TOTP secret只应展示一次。机构管理员不能管理 PLATFORM_ADMIN。
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/StaffId'
+      responses:
+        '200':
+          description: 重置成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotpSetupResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /organizations/{organization_id}/memorial-invites:
+    post:
+      operationId: createOrganizationMemorialInvite
+      summary: 机构创建待认领纪念空间邀请
+      description: 机构或门店员工创建待认领纪念空间，返回一次性认领token；服务端只保存token哈希。
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMemorialInviteRequest'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemorialInviteCreatedResponse'
+        '400': { $ref: '#/components/responses/IdempotencyKeyRequired' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /memorial-invites/claim:
+    post:
+      operationId: claimMemorialInvite
+      summary: 主人认领机构创建的纪念空间
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimMemorialInviteRequest'
+      responses:
+        '200':
+          description: 认领成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemorialInviteClaimedResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /memorials:
+    get:
+      operationId: listOwnerMemorials
+      summary: 查询当前主人拥有的纪念空间
+      description: 按最近更新时间倒序返回，最多100个；只返回当前登录主人拥有且未删除的空间。
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemorialListResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+    post:
+      operationId: createMemorial
+      summary: 主人自行创建纪念空间
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMemorialRequest'
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemorialResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /memorials/{id}:
+    get:
+      operationId: getOwnerMemorial
+      summary: 获取主人视角的纪念空间
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 获取成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemorialResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateOwnerMemorial
+      summary: 主人编辑纪念空间宠物资料
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMemorialRequest'
+      responses:
+        '200':
+          description: 编辑成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemorialResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /memorials/{id}/media:
+    get:
+      operationId: listMemorialMedia
+      summary: 主人查询纪念空间媒体
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaListResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: registerMemorialMedia
+      summary: 主人登记纪念空间媒体资产
+      description: 兼容调试接口；正式客户端应使用上传意图和完成确认接口。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterMediaRequest'
+      responses:
+        '201':
+          description: 登记成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /memorials/{id}/media/upload-intents:
+    post:
+      operationId: prepareMemorialMediaUpload
+      summary: 申请媒体直传意图
+      description: 返回短时有效的对象键、上传地址、请求头和本地/存储回调完成证明。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrepareMediaUploadRequest'
+      responses:
+        '201':
+          description: 上传意图已创建
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaUploadIntentResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /memorials/{id}/media/upload-intents/{intent_id}/complete:
+    post:
+      operationId: completeMemorialMediaUpload
+      summary: 确认媒体上传完成
+      description: 校验完成证明、纪念空间归属和有效期；成功后创建媒体资产并投递审核任务。重复调用返回同一媒体资产。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: intent_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteMediaUploadRequest'
+      responses:
+        '200':
+          description: 上传已确认
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /memorials/{id}/media/{media_id}/cover:
+    put:
+      operationId: setMemorialCoverMedia
+      summary: 设置纪念空间封面
+      description: 仅允许选择当前空间内审核通过且状态为READY的图片。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: media_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 设置成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MediaResponse' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /memorials/{id}/media/{media_id}:
+    delete:
+      operationId: deleteMemorialMedia
+      summary: 删除单项媒体
+      description: 立即取消展示、解除内容和封面引用并扣减用量；对象文件由异步任务清理。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: media_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: 删除成功 }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /memorials/{id}/entries:
+    get:
+      operationId: listMemorialEntries
+      summary: 主人查询纪念空间时间线
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemorialEntryListResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createMemorialEntry
+      summary: 主人发布纪念空间时间线内容
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMemorialEntryRequest'
+      responses:
+        '201':
+          description: 发布成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemorialEntryResponse'
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /memorials/{id}/entries/{entry_id}:
+    patch:
+      operationId: updateMemorialEntry
+      summary: 修改时间线内容
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: entry_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateMemorialEntryRequest' }
+      responses:
+        '200':
+          description: 修改成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemorialEntryResponse' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      operationId: deleteMemorialEntry
+      summary: 删除时间线内容
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: entry_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: 删除成功 }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/media/{media_id}/moderation-results:
+    post:
+      operationId: recordMediaModerationResult
+      summary: 平台记录媒体审核结果
+      description: 仅PLATFORM_ADMIN且完成后台二次验证后可调用；审核事件追加留痕。
+      parameters:
+        - name: media_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecordMediaModerationResultRequest' }
+      responses:
+        '200':
+          description: 审核结果已记录
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MediaModerationResultResponse' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /memorials/{id}/share-links:
+    get:
+      operationId: listMemorialShareLinks
+      summary: 主人查询分享链接
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShareLinkListResponse' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createMemorialShareLink
+      summary: 主人创建分享链接
+      description: 原始分享令牌仅在创建响应返回一次，数据库只保存HMAC摘要。
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateShareLinkRequest' }
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreatedShareLinkResponse' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /memorials/{id}/share-links/{link_id}:
+    delete:
+      operationId: revokeMemorialShareLink
+      summary: 主人撤销分享链接
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: link_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: 撤销成功 }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /public/shares/{token}:
+    get:
+      security: []
+      operationId: getPublicSharedMemorial
+      summary: 访客通过分享令牌查看纪念空间
+      description: 仅返回审核通过的访客裁剪模型，不返回主人、机构、对象键和内部审核字段。
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string, minLength: 32, maxLength: 128 }
+      responses:
+        '200':
+          description: 访问成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PublicMemorialResponse' }
+        '410':
+          description: 分享链接无效、过期或已撤销
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+  /public/shares/{token}/guest-sessions:
+    post:
+      security: []
+      operationId: createGuestSession
+      summary: 用可互动分享链接创建30分钟访客会话
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string, minLength: 32, maxLength: 128 }
+      responses:
+        '200':
+          description: 会话创建成功，原始会话令牌仅在本响应返回
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GuestSessionResponse' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '410': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /public/interactions/candles:
+    post:
+      security: []
+      operationId: offerVisitorCandle
+      summary: 访客点烛，同一会话每天最多计数一次
+      parameters:
+        - $ref: '#/components/parameters/GuestSession'
+      responses:
+        '200':
+          description: 点烛结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CandleResponse' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+  /public/interactions/messages:
+    post:
+      security: []
+      operationId: createVisitorMessage
+      summary: 访客提交待审核留言
+      parameters:
+        - $ref: '#/components/parameters/GuestSession'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateVisitorMessageRequest' }
+      responses:
+        '202':
+          description: 已进入审核队列
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreatedVisitorMessageResponse' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /public/interactions/messages/{message_id}/reports:
+    post:
+      security: []
+      operationId: reportVisitorMessage
+      summary: 访客举报留言，达到阈值后立即隐藏并复审
+      parameters:
+        - $ref: '#/components/parameters/GuestSession'
+        - name: message_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportVisitorMessageRequest' }
+      responses:
+        '200':
+          description: 举报成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitorMessageReportResponse' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 当前访客已经举报过该留言 }
+  /memorials/{id}/visitor-messages:
+    get:
+      operationId: listOwnerVisitorMessages
+      summary: 主人查看访客留言及审核状态
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: 查询成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OwnerVisitorMessageListResponse' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /memorials/{id}/visitor-messages/{message_id}:
+    delete:
+      operationId: deleteOwnerVisitorMessage
+      summary: 主人删除访客留言
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: message_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: 删除成功 }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/visitor-messages/{message_id}/moderation-results:
+    post:
+      operationId: recordVisitorMessageModerationResult
+      summary: 运营审核访客留言
+      parameters:
+        - name: message_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VisitorMessageModerationRequest' }
+      responses:
+        '200':
+          description: 审核结果已记录
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VisitorMessageModerationResponse' }
+        '401': { $ref: '#/components/responses/AuthRequired' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    GuestSession:
+      name: X-Guest-Session
+      in: header
+      required: true
+      schema: { type: string, minLength: 32, maxLength: 128 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 128 }
+    OrganizationId:
+      name: organization_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    StaffId:
+      name: staff_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  schemas:
+    WechatMiniappLoginRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          maxLength: 256
+          description: 微信 wx.login 返回的临时 code；本地环境可用local适配器，生产环境服务端调用微信 code2Session。
+        nickname:
+          type: [string, 'null']
+          maxLength: 80
+    StaffLoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, maxLength: 80 }
+        password: { type: string, maxLength: 256 }
+        totp_code:
+          type: [string, 'null']
+          minLength: 6
+          maxLength: 6
+          description: 高权限后台账号要求的动态验证码。
+    StaffReauthRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, maxLength: 256 }
+        totp_code:
+          type: [string, 'null']
+          minLength: 6
+          maxLength: 6
+    ReauthResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [privileged_until]
+          properties:
+            privileged_until: { type: string, format: date-time }
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token: { type: string, maxLength: 256 }
+    TokenResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [access_token, refresh_token, token_type, expires_in]
+          properties:
+            access_token: { type: string }
+            refresh_token: { type: string }
+            token_type: { type: string, enum: [Bearer] }
+            expires_in: { type: integer, minimum: 1 }
+    EmptyResponse:
+      type: object
+      required: [request_id]
+      properties:
+        request_id: { type: string }
+        data: { type: 'null' }
+    Staff:
+      type: object
+      required: [id, organization_id, username, display_name, roles, require_totp, status, created_at, updated_at, version]
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        store_id: { type: [string, 'null'], format: uuid }
+        username: { type: string }
+        display_name: { type: string }
+        roles:
+          type: array
+          items: { type: string, enum: [PLATFORM_ADMIN, ORG_ADMIN, ORG_STAFF] }
+        require_totp: { type: boolean }
+        totp_confirmed_at: { type: [string, 'null'], format: date-time }
+        status: { type: string, enum: [ACTIVE, FROZEN, LEFT] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        version: { type: integer, minimum: 0 }
+    CreateStaffRequest:
+      type: object
+      required: [username, display_name, password, roles]
+      properties:
+        username: { type: string, maxLength: 80 }
+        display_name: { type: string, maxLength: 120 }
+        password: { type: string, minLength: 8, maxLength: 256 }
+        roles:
+          type: array
+          minItems: 1
+          items: { type: string, enum: [PLATFORM_ADMIN, ORG_ADMIN, ORG_STAFF] }
+        store_id: { type: [string, 'null'], format: uuid }
+        require_totp: { type: boolean, default: false }
+    UpdateStaffRolesRequest:
+      type: object
+      required: [roles]
+      properties:
+        roles:
+          type: array
+          minItems: 1
+          items: { type: string, enum: [PLATFORM_ADMIN, ORG_ADMIN, ORG_STAFF] }
+    UpdateStaffStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ACTIVE, FROZEN, LEFT] }
+    StaffResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data: { $ref: '#/components/schemas/Staff' }
+    StaffListResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Staff' }
+    StaffCreatedResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [staff]
+          properties:
+            staff: { $ref: '#/components/schemas/Staff' }
+            totp_secret:
+              type: [string, 'null']
+              description: 创建TOTP员工时返回一次，用于展示二维码或手动录入。
+            totp_setup_uri:
+              type: [string, 'null']
+              description: otpauth URI，可生成验证器二维码。
+    TotpSetupResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [staff_id, totp_secret, totp_setup_uri]
+          properties:
+            staff_id: { type: string, format: uuid }
+            totp_secret: { type: string }
+            totp_setup_uri: { type: string }
+    CreateMemorialInviteRequest:
+      type: object
+      required: [name, species]
+      properties:
+        store_id:
+          type: [string, 'null']
+          format: uuid
+          description: 机构门店ID；门店员工创建邀请时必须传自己的门店。
+        name: { type: string, maxLength: 80, examples: [小满] }
+        species: { type: string, maxLength: 40, examples: [DOG] }
+        breed: { type: [string, 'null'], maxLength: 120 }
+        sex: { type: [string, 'null'], maxLength: 16 }
+        birth_date: { type: [string, 'null'], format: date }
+        death_date: { type: [string, 'null'], format: date }
+        epitaph: { type: [string, 'null'], maxLength: 500 }
+    ClaimMemorialInviteRequest:
+      type: object
+      required: [claim_token]
+      properties:
+        claim_token:
+          type: string
+          maxLength: 256
+          description: 机构创建邀请时返回的一次性认领token。
+    MemorialInvite:
+      type: object
+      required: [id, organization_id, memorial_id, created_by_staff_id, status, expires_at, created_at, updated_at, version]
+      properties:
+        id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        store_id: { type: [string, 'null'], format: uuid }
+        memorial_id: { type: string, format: uuid }
+        created_by_staff_id: { type: string, format: uuid }
+        status: { type: string, enum: [ACTIVE, CLAIMED, EXPIRED, CANCELLED] }
+        expires_at: { type: string, format: date-time }
+        claimed_by_user_id: { type: [string, 'null'], format: uuid }
+        claimed_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        version: { type: integer, minimum: 0 }
+    MemorialInviteCreatedResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [invite]
+          properties:
+            invite: { $ref: '#/components/schemas/MemorialInvite' }
+            claim_token:
+              type: [string, 'null']
+              description: 只在首次创建响应中返回；幂等重放不会再次返回。
+            claim_path:
+              type: [string, 'null']
+              description: 可拼接到小程序/H5入口的认领路径。
+    MemorialInviteClaimedResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [invite, memorial]
+          properties:
+            invite: { $ref: '#/components/schemas/MemorialInvite' }
+            memorial:
+              type: object
+              required: [id, owner_id, source_type, status, privacy, plan, retention_until, version, pet]
+              properties:
+                id: { type: string, format: uuid }
+                owner_id: { type: string, format: uuid }
+                source_type: { type: string, enum: [SELF, ORG] }
+                status: { type: string, enum: [DRAFT, ACTIVE, READ_ONLY, RESTRICTED, DELETION_PENDING] }
+                privacy: { type: string, enum: [PRIVATE, LINK] }
+                plan: { type: string, enum: [FREE, DIGITAL, NFC_CARD, NFC_FRAME] }
+                retention_until: { type: string, format: date-time }
+                version: { type: integer, minimum: 0 }
+                pet: { $ref: '#/components/schemas/Pet' }
+    CreateMemorialRequest:
+      type: object
+      required: [name, species]
+      properties:
+        name: { type: string, maxLength: 80, examples: [团团] }
+        species: { type: string, maxLength: 40, examples: [CAT] }
+        breed: { type: [string, 'null'], maxLength: 120 }
+        sex: { type: [string, 'null'], maxLength: 16 }
+        birth_date: { type: [string, 'null'], format: date }
+        death_date: { type: [string, 'null'], format: date }
+        epitaph: { type: [string, 'null'], maxLength: 500 }
+    UpdateMemorialRequest:
+      type: object
+      required: [name, species]
+      properties:
+        name: { type: string, maxLength: 80, examples: [团团] }
+        species: { type: string, maxLength: 40, examples: [CAT] }
+        breed: { type: [string, 'null'], maxLength: 120 }
+        sex: { type: [string, 'null'], maxLength: 16 }
+        birth_date: { type: [string, 'null'], format: date }
+        death_date: { type: [string, 'null'], format: date }
+        epitaph: { type: [string, 'null'], maxLength: 500 }
+    MemorialResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [id, status, privacy, plan, retention_until, version, pet]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [DRAFT, ACTIVE, READ_ONLY, RESTRICTED, DELETION_PENDING] }
+            privacy: { type: string, enum: [PRIVATE, LINK] }
+            plan: { type: string, enum: [FREE, DIGITAL, NFC_CARD, NFC_FRAME] }
+            retention_until: { type: string, format: date-time }
+            version: { type: integer, minimum: 0 }
+            pet: { $ref: '#/components/schemas/Pet' }
+    MemorialListResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required: [id, status, privacy, plan, retention_until, version, pet]
+            properties:
+              id: { type: string, format: uuid }
+              status: { type: string, enum: [DRAFT, ACTIVE, READ_ONLY, RESTRICTED, DELETION_PENDING] }
+              privacy: { type: string, enum: [PRIVATE, LINK] }
+              plan: { type: string, enum: [FREE, DIGITAL, NFC_CARD, NFC_FRAME] }
+              retention_until: { type: string, format: date-time }
+              version: { type: integer, minimum: 0 }
+              pet: { $ref: '#/components/schemas/Pet' }
+    RegisterMediaRequest:
+      type: object
+      required: [media_type, object_key, content_type, byte_size]
+      properties:
+        media_type: { type: string, enum: [IMAGE, VIDEO] }
+        object_key:
+          type: string
+          maxLength: 512
+          description: 对象存储中的对象键；MVP本地联调可传占位路径。
+        original_filename:
+          type: [string, 'null']
+          maxLength: 160
+        content_type: { type: string, maxLength: 120, examples: [image/jpeg] }
+        byte_size: { type: integer, format: int64, minimum: 0 }
+        width: { type: [integer, 'null'], minimum: 1 }
+        height: { type: [integer, 'null'], minimum: 1 }
+        duration_seconds: { type: [integer, 'null'], minimum: 0 }
+    PrepareMediaUploadRequest:
+      type: object
+      required: [media_type, content_type, byte_size]
+      properties:
+        media_type: { type: string, enum: [IMAGE, VIDEO] }
+        original_filename: { type: [string, 'null'], maxLength: 160 }
+        content_type: { type: string, maxLength: 120, examples: [image/jpeg] }
+        byte_size: { type: integer, format: int64, minimum: 0 }
+        width: { type: [integer, 'null'], minimum: 1 }
+        height: { type: [integer, 'null'], minimum: 1 }
+        duration_seconds: { type: [integer, 'null'], minimum: 0 }
+    CompleteMediaUploadRequest:
+      type: object
+      required: [completion_proof]
+      properties:
+        completion_proof:
+          type: string
+          maxLength: 256
+          description: 本地模式为HMAC证明；云存储适配器可替换为厂商回调签名或上传凭证。
+    MediaUploadIntent:
+      type: object
+      required: [id, memorial_id, media_type, object_key, storage_provider, upload_url, upload_headers, completion_proof, expires_at, status]
+      properties:
+        id: { type: string, format: uuid }
+        memorial_id: { type: string, format: uuid }
+        media_type: { type: string, enum: [IMAGE, VIDEO] }
+        object_key: { type: string }
+        storage_provider: { type: string, examples: [local] }
+        upload_url: { type: string }
+        upload_headers:
+          type: object
+          additionalProperties: { type: string }
+        completion_proof: { type: string }
+        expires_at: { type: string, format: date-time }
+        status: { type: string, enum: [CREATED, COMPLETED, EXPIRED, CANCELLED] }
+        completed_media_id: { type: [string, 'null'], format: uuid }
+    MediaUploadIntentResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data: { $ref: '#/components/schemas/MediaUploadIntent' }
+    MediaAsset:
+      type: object
+      required: [id, memorial_id, media_type, object_key, content_type, byte_size, status, moderation_status, created_at, version]
+      properties:
+        id: { type: string, format: uuid }
+        memorial_id: { type: string, format: uuid }
+        media_type: { type: string, enum: [IMAGE, VIDEO] }
+        object_key: { type: string }
+        content_type: { type: string }
+        byte_size: { type: integer, format: int64, minimum: 0 }
+        width: { type: [integer, 'null'], minimum: 1 }
+        height: { type: [integer, 'null'], minimum: 1 }
+        duration_seconds: { type: [integer, 'null'], minimum: 0 }
+        status: { type: string, enum: [UPLOADED, PROCESSING, READY, REJECTED, DELETED] }
+        moderation_status: { type: string, enum: [PENDING, PASSED, REJECTED] }
+        moderation_risk_level: { type: [string, 'null'], enum: [L0, L1, L2, L3, C1, null] }
+        rejection_reason: { type: [string, 'null'] }
+        moderated_at: { type: [string, 'null'], format: date-time }
+        cover: { type: boolean }
+        created_at: { type: string, format: date-time }
+        version: { type: integer, minimum: 0 }
+    MediaResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data: { $ref: '#/components/schemas/MediaAsset' }
+    MediaListResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/MediaAsset' }
+    RecordMediaModerationResultRequest:
+      type: object
+      required: [decision, risk_level]
+      properties:
+        decision: { type: string, enum: [PASSED, REJECTED] }
+        risk_level: { type: string, enum: [L0, L1, L2, L3, C1] }
+        reason: { type: [string, 'null'], maxLength: 500 }
+        source: { type: [string, 'null'], maxLength: 32 }
+        rule_version: { type: [string, 'null'], maxLength: 64 }
+        provider_result_digest: { type: [string, 'null'], maxLength: 128 }
+    MediaModerationResultResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [media_id, decision, risk_level, source, moderated_at]
+          properties:
+            media_id: { type: string, format: uuid }
+            decision: { type: string, enum: [PASSED, REJECTED] }
+            risk_level: { type: string, enum: [L0, L1, L2, L3, C1] }
+            source: { type: string }
+            reason: { type: [string, 'null'] }
+            moderated_at: { type: string, format: date-time }
+    CreateMemorialEntryRequest:
+      type: object
+      required: [entry_type, body]
+      properties:
+        entry_type: { type: string, enum: [NOTE, MILESTONE] }
+        title: { type: [string, 'null'], maxLength: 120 }
+        body: { type: string, maxLength: 2000 }
+        occurred_on: { type: [string, 'null'], format: date }
+        media_ids:
+          type: array
+          maxItems: 9
+          items: { type: string, format: uuid }
+    MemorialEntry:
+      type: object
+      required: [id, memorial_id, entry_type, body, status, moderation_status, media, created_at, updated_at, version]
+      properties:
+        id: { type: string, format: uuid }
+        memorial_id: { type: string, format: uuid }
+        entry_type: { type: string, enum: [NOTE, MILESTONE] }
+        title: { type: [string, 'null'] }
+        body: { type: string }
+        occurred_on: { type: [string, 'null'], format: date }
+        status: { type: string, enum: [DRAFT, PUBLISHED, HIDDEN, DELETED] }
+        moderation_status: { type: string, enum: [PENDING, PASSED, REJECTED] }
+        moderation_risk_level: { type: [string, 'null'], enum: [L0, L1, L2, L3, C1, null] }
+        rejection_reason: { type: [string, 'null'] }
+        moderated_at: { type: [string, 'null'], format: date-time }
+        media:
+          type: array
+          items: { $ref: '#/components/schemas/MediaAsset' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        version: { type: integer, minimum: 0 }
+    MemorialEntryResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data: { $ref: '#/components/schemas/MemorialEntry' }
+    MemorialEntryListResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/MemorialEntry' }
+    CreateShareLinkRequest:
+      type: object
+      required: [scope, expiration]
+      properties:
+        scope: { type: string, enum: [VIEW_ONLY, VIEW_COMMENT, VIEW_SELECTED, NFC_VIEW] }
+        expiration: { type: string, enum: [24H, 7D, 30D, PERMANENT], default: 7D }
+        selected_entry_ids:
+          type: array
+          maxItems: 100
+          items: { type: string, format: uuid }
+    ShareLink:
+      type: object
+      required: [id, memorial_id, scope, status, created_at, version]
+      properties:
+        id: { type: string, format: uuid }
+        memorial_id: { type: string, format: uuid }
+        scope: { type: string, enum: [VIEW_ONLY, VIEW_COMMENT, VIEW_SELECTED, NFC_VIEW] }
+        expires_at: { type: [string, 'null'], format: date-time }
+        revoked_at: { type: [string, 'null'], format: date-time }
+        status: { type: string, enum: [ACTIVE, EXPIRED, REVOKED] }
+        created_at: { type: string, format: date-time }
+        version: { type: integer, minimum: 0 }
+    ShareLinkListResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/ShareLink' }
+    CreatedShareLinkResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          allOf:
+            - $ref: '#/components/schemas/ShareLink'
+            - type: object
+              required: [token, path]
+              properties:
+                token: { type: string, writeOnly: true }
+                path: { type: string }
+    PublicMemorialResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [share_id, memorial_id, scope, pet, entries, interactions]
+          properties:
+            share_id: { type: string, format: uuid }
+            memorial_id: { type: string, format: uuid }
+            scope: { type: string, enum: [VIEW_ONLY, VIEW_COMMENT, VIEW_SELECTED, NFC_VIEW] }
+            expires_at: { type: [string, 'null'], format: date-time }
+            pet:
+              type: object
+              required: [name, species]
+              properties:
+                name: { type: string }
+                species: { type: string }
+                breed: { type: [string, 'null'] }
+                sex: { type: [string, 'null'] }
+                birth_date: { type: [string, 'null'], format: date }
+                death_date: { type: [string, 'null'], format: date }
+                epitaph: { type: [string, 'null'] }
+                cover_url: { type: [string, 'null'] }
+            entries:
+              type: array
+              items:
+                type: object
+                required: [id, entry_type, body, media, created_at]
+                properties:
+                  id: { type: string, format: uuid }
+                  entry_type: { type: string, enum: [NOTE, MILESTONE] }
+                  title: { type: [string, 'null'] }
+                  body: { type: string }
+                  occurred_on: { type: [string, 'null'], format: date }
+                  created_at: { type: string, format: date-time }
+                  media:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, media_type, url, content_type]
+                      properties:
+                        id: { type: string, format: uuid }
+                        media_type: { type: string, enum: [IMAGE, VIDEO] }
+                        url: { type: string }
+                        content_type: { type: string }
+                        width: { type: [integer, 'null'] }
+                        height: { type: [integer, 'null'] }
+                        duration_seconds: { type: [integer, 'null'] }
+            interactions:
+              $ref: '#/components/schemas/PublicVisitorInteractions'
+    GuestSessionResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [guest_token, expires_at, memorial_id, scope]
+          properties:
+            guest_token: { type: string, writeOnly: true }
+            expires_at: { type: string, format: date-time }
+            memorial_id: { type: string, format: uuid }
+            scope: { type: string, enum: [VIEW_COMMENT] }
+    CandleResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [candle_count, already_offered_today, offered_on]
+          properties:
+            candle_count: { type: integer, minimum: 0 }
+            already_offered_today: { type: boolean }
+            offered_on: { type: string, format: date }
+    CreateVisitorMessageRequest:
+      type: object
+      required: [body]
+      properties:
+        nickname: { type: [string, 'null'], maxLength: 20 }
+        body: { type: string, minLength: 1, maxLength: 300 }
+    CreatedVisitorMessageResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [id, status, notice, created_at]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [PENDING] }
+            notice: { type: string }
+            created_at: { type: string, format: date-time }
+    ReportVisitorMessageRequest:
+      type: object
+      properties:
+        reason: { type: [string, 'null'], maxLength: 200 }
+    VisitorMessageReportResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [message_id, report_count, status]
+          properties:
+            message_id: { type: string, format: uuid }
+            report_count: { type: integer, minimum: 1 }
+            status: { type: string, enum: [PENDING, PASSED] }
+    PublicVisitorInteractions:
+      type: object
+      required: [candle_count, messages]
+      properties:
+        candle_count: { type: integer, minimum: 0 }
+        messages:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [id, nickname, body, created_at]
+            properties:
+              id: { type: string, format: uuid }
+              nickname: { type: string }
+              body: { type: string }
+              created_at: { type: string, format: date-time }
+    OwnerVisitorMessage:
+      type: object
+      required: [id, nickname, body, status, report_count, created_at, version]
+      properties:
+        id: { type: string, format: uuid }
+        nickname: { type: string }
+        body: { type: string }
+        status: { type: string, enum: [PENDING, PASSED, REJECTED] }
+        moderation_risk_level: { type: [string, 'null'], enum: [L0, L1, L2, L3, C1, null] }
+        rejection_reason: { type: [string, 'null'] }
+        report_count: { type: integer, minimum: 0 }
+        moderated_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+        version: { type: integer, minimum: 0 }
+    OwnerVisitorMessageListResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/OwnerVisitorMessage' }
+    VisitorMessageModerationRequest:
+      type: object
+      required: [decision, risk_level]
+      properties:
+        decision: { type: string, enum: [PASSED, REJECTED] }
+        risk_level: { type: string, enum: [L0, L1, L2, L3, C1] }
+        reason: { type: [string, 'null'], maxLength: 500 }
+        rule_version: { type: [string, 'null'], maxLength: 64 }
+    VisitorMessageModerationResponse:
+      type: object
+      required: [request_id, data]
+      properties:
+        request_id: { type: string }
+        data:
+          type: object
+          required: [message_id, decision, risk_level, moderated_at]
+          properties:
+            message_id: { type: string, format: uuid }
+            decision: { type: string, enum: [PASSED, REJECTED] }
+            risk_level: { type: string, enum: [L0, L1, L2, L3, C1] }
+            reason: { type: [string, 'null'] }
+            moderated_at: { type: string, format: date-time }
+    Pet:
+      type: object
+      required: [name, species]
+      properties:
+        name: { type: string }
+        species: { type: string }
+        breed: { type: [string, 'null'] }
+        sex: { type: [string, 'null'] }
+        birth_date: { type: [string, 'null'], format: date }
+        death_date: { type: [string, 'null'], format: date }
+        epitaph: { type: [string, 'null'] }
+    ErrorResponse:
+      type: object
+      required: [request_id, error]
+      properties:
+        request_id: { type: string }
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+  responses:
+    AuthRequired:
+      description: 未登录或会话失效
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    IdempotencyKeyRequired:
+      description: 缺少或复用了无效幂等键
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    PermissionDenied:
+      description: 无对象权限
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    NotFound:
+      description: 对象不存在
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    Conflict:
+      description: 资源冲突
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    ValidationFailed:
+      description: 请求参数不符合要求
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    RateLimited:
+      description: 请求过于频繁
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }

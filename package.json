@@ -1,0 +1,10 @@
+{
+  "name": "itsheaven",
+  "private": true,
+  "packageManager": "pnpm@11.19.0",
+  "scripts": {
+    "build:web": "pnpm --recursive run build && pnpm --filter @itsheaven/miniapp typecheck",
+    "typecheck:web": "pnpm --recursive run typecheck",
+    "typecheck:miniapp": "pnpm --filter @itsheaven/miniapp typecheck"
+  }
+}

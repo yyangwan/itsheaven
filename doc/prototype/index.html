@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="《宠它一生》宠物生命纪念服务高保真交互原型">
+  <title>宠它一生｜高保真交互原型</title>
+  <style>
+    :root {
+      --paper-50: #fbf8f1;
+      --paper-100: #f3eee3;
+      --surface: #fffdfa;
+      --surface-strong: #ffffff;
+      --ink-900: #29332d;
+      --ink-700: #4e5952;
+      --ink-500: #788079;
+      --line: #ded8cb;
+      --pine-700: #3f5e4e;
+      --pine-500: #637d6e;
+      --pine-100: #dce7df;
+      --amber-500: #c38b50;
+      --amber-100: #f1dfca;
+      --clay-500: #a5655f;
+      --clay-100: #f1dfdc;
+      --success: #4f725d;
+      --shadow: 0 18px 60px rgba(44, 52, 47, .12);
+      --font-serif: "Noto Serif SC", "Songti SC", STSong, SimSun, serif;
+      --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink-900);
+      background:
+        linear-gradient(rgba(63, 94, 78, .025) 1px, transparent 1px),
+        var(--paper-100);
+      background-size: 100% 24px;
+      font-family: var(--font-sans);
+      line-height: 1.55;
+    }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid rgba(195, 139, 80, .42);
+      outline-offset: 3px;
+    }
+    svg { display: block; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    .studio-header {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 16px 28px;
+      border-bottom: 1px solid rgba(63, 94, 78, .12);
+      background: rgba(251, 248, 241, .92);
+      backdrop-filter: blur(14px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .brand-lockup { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--pine-700); color: white;
+      box-shadow: inset 0 0 0 7px rgba(255,255,255,.09);
+    }
+    .brand-mark svg { width: 22px; height: 22px; }
+    .brand-name { font: 700 19px/1.2 var(--font-serif); letter-spacing: .06em; }
+    .brand-sub { color: var(--ink-500); font-size: 11px; margin-top: 2px; }
+    .header-quote { color: var(--ink-700); font: 500 14px/1.5 var(--font-serif); text-align: right; }
+
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 220px minmax(420px, 1fr) 250px;
+      gap: 22px;
+      max-width: 1500px;
+      min-height: calc(100vh - 76px);
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .panel-title { margin: 0 0 14px; font-size: 12px; color: var(--ink-500); letter-spacing: .08em; font-weight: 700; }
+    .scene-nav, .notes-panel { position: sticky; top: 100px; align-self: start; }
+    .scene-nav { display: grid; gap: 6px; }
+    .scene-button {
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      text-align: left;
+      display: grid;
+      grid-template-columns: 26px 1fr;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background .18s ease, border-color .18s ease, transform .18s ease;
+    }
+    .scene-button:hover { background: rgba(255,255,255,.52); transform: translateX(2px); }
+    .scene-button.active { background: var(--surface); border-color: var(--line); color: var(--pine-700); box-shadow: 0 7px 22px rgba(44,52,47,.06); }
+    .scene-index { font: 700 11px/1 var(--font-sans); color: var(--ink-500); }
+    .scene-button.active .scene-index { color: var(--amber-500); }
+    .scene-label { font-size: 13px; font-weight: 650; }
+    .mode-divider { height: 1px; background: var(--line); margin: 12px 0; }
+
+    .preview-stage {
+      min-height: 870px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 6px 0 40px;
+      overflow: auto;
+    }
+    .device {
+      width: 390px;
+      height: 844px;
+      border: 8px solid #303832;
+      border-radius: 44px;
+      background: var(--paper-50);
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.5);
+      flex: none;
+      transition: width .32s ease, border-radius .32s ease;
+    }
+    .device::before {
+      content: "";
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+      width: 94px; height: 26px; border-radius: 0 0 17px 17px;
+      background: #303832; z-index: 20;
+    }
+    .device.wide { width: min(920px, calc(100vw - 560px)); height: 760px; border-radius: 22px; border-width: 6px; }
+    .device.wide::before { display: none; }
+    .app-shell { height: 100%; overflow: hidden; background: var(--paper-50); }
+    .screen { display: none; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+    .screen::-webkit-scrollbar { display: none; }
+    .screen.active { display: block; animation: screenIn .24s ease-out; }
+    @keyframes screenIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+    .notes-panel {
+      background: rgba(255,253,250,.72);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+    }
+    .note-kicker { color: var(--amber-500); font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+    .note-title { margin: 6px 0 10px; font: 700 20px/1.35 var(--font-serif); }
+    .note-body { color: var(--ink-700); font-size: 13px; margin: 0; }
+    .note-list { padding: 0; margin: 16px 0 0; list-style: none; display: grid; gap: 10px; }
+    .note-list li { padding-left: 16px; position: relative; color: var(--ink-700); font-size: 12px; }
+    .note-list li::before { content: ""; position: absolute; left: 0; top: .66em; width: 6px; height: 6px; border-radius: 50%; background: var(--pine-500); }
+
+    /* Mini-program primitives */
+    .statusbar { height: 44px; padding: 15px 18px 0; display: flex; align-items: center; justify-content: space-between; font: 700 11px/1 var(--font-sans); }
+    .status-icons { display: flex; gap: 5px; align-items: center; }
+    .status-icons i { display: block; width: 13px; height: 7px; border: 1.5px solid currentColor; border-radius: 2px; }
+    .appbar { height: 48px; padding: 0 18px; display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; }
+    .appbar h1 { margin: 0; font-size: 16px; text-align: center; font-weight: 700; }
+    .icon-button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 12px; cursor: pointer; }
+    .icon-button svg { width: 20px; height: 20px; }
+    .icon-button.end { justify-self: end; }
+    .content { padding: 12px 18px 104px; }
+    .eyebrow { color: #9a662f; font-size: 12px; font-weight: 800; letter-spacing: .08em; }
+    .page-heading { font: 700 27px/1.34 var(--font-serif); margin: 7px 0 8px; letter-spacing: .02em; }
+    .page-lead { margin: 0; color: var(--ink-700); font-size: 15px; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin: 28px 0 12px; }
+    .section-head h2 { margin: 0; font: 700 18px/1.35 var(--font-serif); }
+    .text-link { min-height: 44px; border: 0; background: transparent; color: var(--pine-700); font-size: 13px; font-weight: 700; padding: 9px 7px; cursor: pointer; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+    .primary-btn, .secondary-btn, .danger-btn {
+      min-height: 48px; border-radius: 12px; padding: 12px 18px; font-weight: 700; cursor: pointer; border: 1px solid transparent; transition: transform .15s ease, opacity .15s ease;
+    }
+    .primary-btn:active, .secondary-btn:active, .danger-btn:active { transform: scale(.98); }
+    .primary-btn { color: #fff; background: var(--pine-700); }
+    .secondary-btn { color: var(--pine-700); background: var(--surface); border-color: var(--pine-500); }
+    .danger-btn { color: #fff; background: var(--clay-500); }
+    .full { width: 100%; }
+    .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; min-height: 76px; padding: 8px 18px 14px; display: grid; grid-template-columns: repeat(3,1fr); background: rgba(255,253,250,.94); border-top: 1px solid var(--line); backdrop-filter: blur(12px); z-index: 12; }
+    .nav-item { border: 0; background: transparent; color: var(--ink-500); display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 12px; cursor: pointer; }
+    .nav-item svg { width: 20px; height: 20px; }
+    .nav-item.active { color: var(--pine-700); font-weight: 700; }
+    .fixed-action { position: absolute; bottom: 0; left: 0; right: 0; padding: 12px 18px 18px; background: linear-gradient(transparent, var(--paper-50) 20%); z-index: 10; }
+
+    /* Home */
+    .home-greeting { padding-top: 12px; }
+    .memorial-summary { margin-top: 20px; padding: 10px; display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: center; cursor: pointer; }
+    .pet-thumb { width: 112px; height: 142px; border-radius: 13px; overflow: hidden; background: #d9d3c4; }
+    .pet-thumb svg, .cover-art svg, .gallery-art svg { width: 100%; height: 100%; }
+    .memorial-summary > span:last-child { min-width: 0; }
+    .summary-name { margin: 0; font: 700 24px/1.2 var(--font-serif); }
+    .summary-years { color: var(--ink-500); font-size: 12px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .summary-quote { color: var(--ink-700); font: 500 13px/1.65 var(--font-serif); margin: 14px 0; overflow-wrap: anywhere; }
+    .summary-meta { display: flex; gap: 10px; color: var(--ink-700); font-size: 12px; }
+    .privacy-strip { margin-top: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; background: var(--pine-100); border: 0; color: var(--pine-700); }
+    .privacy-strip svg { width: 18px; height: 18px; flex: none; }
+    .privacy-strip strong { font-size: 14px; display: block; }
+    .privacy-strip span { font-size: 12px; color: var(--ink-700); }
+    .gentle-task { padding: 14px; display: flex; align-items: center; gap: 12px; }
+    .task-dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--amber-100); color: var(--amber-500); }
+    .task-dot svg { width: 18px; height: 18px; }
+    .task-copy { flex: 1; }
+    .task-copy strong { display: block; font-size: 14px; }
+    .task-copy span { color: var(--ink-700); font-size: 12px; }
+    .entry-stack { display: grid; gap: 12px; margin-top: 22px; }
+    .entry-card { padding: 18px; text-align: left; cursor: pointer; }
+    .entry-card strong { display: block; font: 700 18px/1.4 var(--font-serif); }
+    .entry-card span { display: block; margin: 5px 0 14px; color: var(--ink-700); font-size: 13px; }
+    .claim-code { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .claim-code input { min-width: 0; min-height: 48px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); color: var(--ink-900); font-size: 16px; }
+
+    /* Memorial */
+    .memorial-screen { background: var(--surface); }
+    .cover-art { height: 410px; position: relative; overflow: hidden; background: #c9c1af; }
+    .cover-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,26,22,.04) 35%, rgba(27,35,30,.72)); }
+    .cover-top { position: absolute; top: 0; left: 0; right: 0; color: #fff; z-index: 2; }
+    .cover-copy { position: absolute; z-index: 2; left: 24px; right: 24px; bottom: 28px; color: #fff; }
+    .cover-copy h1 { margin: 0; font: 700 34px/1.2 var(--font-serif); letter-spacing: .05em; }
+    .cover-copy .years { font-size: 12px; opacity: .85; margin: 5px 0 13px; }
+    .cover-copy blockquote { margin: 0; font: 500 15px/1.7 var(--font-serif); }
+    .memorial-body { padding: 22px 20px 100px; }
+    .story-intro { font: 500 16px/1.9 var(--font-serif); margin: 10px 0 18px; color: var(--ink-700); }
+    .micro-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+    .micro-pill { padding: 7px 10px; border-radius: 9px; background: var(--paper-100); color: var(--ink-700); font-size: 12px; }
+    .story-card { margin-top: 24px; padding: 18px 18px 20px; border-left: 3px solid var(--amber-500); background: var(--paper-50); }
+    .story-card .year { color: var(--amber-500); font-size: 11px; font-weight: 800; }
+    .story-card h2 { font: 700 19px/1.4 var(--font-serif); margin: 5px 0 8px; }
+    .story-card p { font: 500 14px/1.75 var(--font-serif); color: var(--ink-700); margin: 0; }
+    .view-mode { margin: 0 0 18px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 12px; background: var(--pine-100); color: var(--pine-700); }
+    .view-mode strong { font-size: 13px; }
+    .view-mode button { min-height: 44px; border: 0; background: transparent; color: var(--pine-700); font-weight: 800; cursor: pointer; }
+    .owner-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .guest-actions { display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+    .memorial-screen.guest-mode .guest-actions { display: grid; }
+    .memorial-screen.guest-mode .owner-actions { display: none; }
+    .light-button { border: 1px solid var(--amber-500); color: #8c612f; background: #fff9f0; }
+
+    /* Timeline */
+    .segmented { display: grid; grid-template-columns: repeat(2,1fr); padding: 3px; margin: 8px 0 18px; border-radius: 12px; background: var(--paper-100); }
+    .segmented button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-500); cursor: pointer; font-weight: 700; }
+    .segmented button.active { background: var(--surface); color: var(--pine-700); box-shadow: 0 3px 12px rgba(44,52,47,.08); }
+    .timeline-view[hidden], .gallery-view[hidden] { display: none; }
+    .timeline { position: relative; padding-left: 27px; }
+    .timeline::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 18px; width: 1px; background: var(--line); }
+    .timeline-item { position: relative; padding-bottom: 24px; }
+    .timeline-item::before { content: ""; position: absolute; left: -24px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--paper-50); border: 2px solid var(--pine-500); }
+    .timeline-year { color: #9a662f; font-size: 12px; font-weight: 800; }
+    .timeline-item h3 { font: 700 17px/1.45 var(--font-serif); margin: 4px 0 6px; }
+    .timeline-item p { margin: 0; color: var(--ink-700); font-size: 14px; }
+    .gallery-art { height: 136px; margin-top: 12px; border-radius: 14px; overflow: hidden; background: #d8d3c7; }
+    .gallery-grid { display: grid; grid-template-columns: 1.2fr .8fr; grid-auto-rows: 116px; gap: 8px; }
+    .gallery-tile { overflow: hidden; border-radius: 12px; background: #ddd5c5; }
+    .gallery-tile:first-child { grid-row: span 2; }
+    .gallery-tile svg { width: 100%; height: 100%; }
+    .usage-line { margin-top: 18px; display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-700); }
+    .meter { height: 5px; border-radius: 99px; margin-top: 6px; background: var(--line); overflow: hidden; }
+    .meter i { display: block; width: 38%; height: 100%; background: var(--pine-500); }
+    .upload-panel { display: none; margin-bottom: 14px; padding: 14px; }
+    .upload-panel.show { display: block; }
+    .upload-panel strong { display: block; font-size: 14px; }
+    .upload-status { margin-top: 4px; color: var(--ink-700); font-size: 12px; }
+    .upload-panel .meter i { width: 0; transition: width .35s ease-out; }
+
+    /* Share */
+    .setting-card { margin-top: 14px; overflow: hidden; }
+    .setting-row { min-height: 62px; padding: 13px 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+    .setting-row:last-child { border-bottom: 0; }
+    .setting-copy { flex: 1; min-width: 0; }
+    .setting-copy strong { display: block; font-size: 14px; }
+    .setting-copy span { display: block; color: var(--ink-700); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+    .select-chip { min-width: 44px; min-height: 44px; flex: none; border: 0; background: var(--paper-100); color: var(--pine-700); border-radius: 9px; padding: 9px 10px; font-size: 12px; font-weight: 700; }
+    .toggle { width: 48px; height: 44px; flex: none; position: relative; border-radius: 99px; border: 0; background: transparent; padding: 9px 2px; cursor: pointer; transition: background .2s ease; }
+    .toggle::before { content: ""; position: absolute; left: 2px; top: 9px; width: 44px; height: 26px; border-radius: 99px; background: #cbc8bf; }
+    .toggle::after { content: ""; position: relative; display: block; width: 20px; height: 20px; margin: 3px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.14); transition: transform .2s ease; }
+    .toggle.on::before { background: var(--pine-500); }
+    .toggle.on::after { transform: translateX(18px); }
+    .share-summary { padding: 15px; margin-top: 16px; background: var(--pine-100); border: 0; }
+    .share-summary h3 { margin: 0 0 8px; font: 700 15px/1.4 var(--font-serif); }
+    .share-summary ul { margin: 0; padding-left: 17px; color: var(--ink-700); font-size: 12px; }
+    .link-box { margin-top: 13px; padding: 12px; display: none; align-items: center; gap: 8px; }
+    .link-box.show { display: flex; }
+    .link-value { flex: 1; min-width: 0; color: var(--ink-700); font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+    /* Plans */
+    .plain-notice { padding: 13px 14px; margin: 14px 0; background: var(--pine-100); color: var(--pine-700); border: 0; font-size: 12px; }
+    .plan-card { margin-bottom: 10px; padding: 15px; cursor: pointer; transition: border-color .18s ease, background .18s ease; }
+    .plan-card.selected { border: 2px solid var(--pine-700); background: #fcfffc; padding: 14px; }
+    .plan-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+    .plan-name { margin: 0; font-size: 14px; }
+    .plan-price { font-weight: 800; font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .plan-price small { display: block; margin-top: 6px; color: var(--ink-700); font-size: 12px; font-weight: 600; text-align: right; }
+    .plan-desc { margin: 8px 0 0; color: var(--ink-700); font-size: 12px; }
+    .included { display: inline-flex; margin-top: 9px; padding: 5px 7px; border-radius: 7px; background: var(--amber-100); color: #6f461b; font-size: 12px; font-weight: 800; }
+    .radio-dot { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; flex: none; }
+    .selected .radio-dot { border-color: var(--pine-700); }
+    .selected .radio-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--pine-700); }
+    .price-action { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; align-items: center; }
+    .selected-price span { display: block; color: var(--ink-700); font-size: 12px; }
+    .selected-price strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+
+    /* Checkout */
+    .order-card { padding: 16px; margin-top: 12px; }
+    .product-line { display: flex; gap: 12px; }
+    .product-mini { width: 72px; height: 88px; border-radius: 10px; background: #b78a5d; display: grid; place-items: center; flex: none; box-shadow: inset 0 0 0 7px rgba(255,255,255,.16); }
+    .product-mini svg { width: 40px; color: #fff8ec; }
+    .product-copy h2 { margin: 3px 0 4px; font-size: 14px; }
+    .product-copy p { margin: 0; color: var(--ink-700); font-size: 12px; }
+    .price-table { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+    .price-row { display: flex; justify-content: space-between; color: var(--ink-700); font-size: 12px; }
+    .price-row.credit { color: var(--success); }
+    .price-row.total { color: var(--ink-900); font-size: 15px; font-weight: 800; padding-top: 9px; border-top: 1px dashed var(--line); }
+    .term-card { padding: 14px; margin-top: 12px; }
+    .term-card strong { font-size: 14px; }
+    .term-card p { color: var(--ink-700); font-size: 12px; margin: 5px 0 0; }
+    .fulfillment-list { margin-top: 12px; display: grid; gap: 0; }
+    .fulfillment-row { display: grid; grid-template-columns: 88px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .fulfillment-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .fulfillment-row strong { color: var(--ink-700); }
+    .checkline { min-height: 44px; margin-top: 12px; display: flex; align-items: flex-start; gap: 9px; color: var(--ink-700); font-size: 12px; cursor: pointer; }
+    .checkline input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--pine-700); }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+
+    /* Customize */
+    .steps { display: flex; margin: 12px 0 20px; }
+    .step { flex: 1; text-align: center; color: var(--ink-700); font-size: 12px; position: relative; }
+    .step::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; margin: 0 auto 5px; background: var(--line); border: 3px solid var(--paper-50); box-shadow: 0 0 0 1px var(--line); position: relative; z-index: 2; }
+    .step::after { content: ""; position: absolute; height: 1px; background: var(--line); left: 50%; right: -50%; top: 9px; }
+    .step:last-child::after { display: none; }
+    .step.done::before, .step.current::before { background: var(--pine-700); box-shadow: 0 0 0 1px var(--pine-700); }
+    .step.current { color: var(--pine-700); font-weight: 800; }
+    .proof-stage { min-height: 286px; padding: 24px 12px; display: grid; place-items: center; background: #ece5d8; border-radius: 18px; position: relative; overflow: hidden; }
+    .proof-stage::before { content: "效果图 V2"; position: absolute; top: 10px; right: 10px; color: var(--ink-500); font-size: 9px; }
+    .nfc-card { width: 198px; height: 276px; padding: 15px; background: #a9784e; border-radius: 14px; box-shadow: 0 18px 34px rgba(68,47,30,.25), inset 0 0 0 1px rgba(255,255,255,.2); color: #fffaf0; display: flex; flex-direction: column; }
+    .proof-stage.frame-product .nfc-card { width: 226px; height: 258px; padding: 20px; border-radius: 6px; background: #8c6747; box-shadow: 0 18px 34px rgba(68,47,30,.25), inset 0 0 0 9px #b68a61, inset 0 0 0 11px rgba(255,255,255,.28); }
+    .proof-stage.frame-product .nfc-photo { height: 145px; border-radius: 2px; }
+    .proof-stage.frame-product .nfc-name { margin-top: 9px; }
+    .nfc-photo { height: 158px; border-radius: 9px; overflow: hidden; background: #d9cfc0; }
+    .nfc-photo svg { width: 100%; height: 100%; }
+    .nfc-name { margin-top: 13px; font: 700 22px/1.2 var(--font-serif); letter-spacing: .08em; }
+    .nfc-years { font-size: 12px; opacity: .82; margin-top: 2px; }
+    .nfc-quote { margin-top: auto; font: 500 12px/1.5 var(--font-serif); }
+    .proof-tip { margin: 12px 0; color: var(--ink-700); font-size: 12px; text-align: center; }
+    .proof-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+
+    /* Privacy */
+    .data-block { padding: 15px; margin-top: 12px; }
+    .data-block-head { display: flex; align-items: center; gap: 11px; }
+    .data-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--pine-100); color: var(--pine-700); }
+    .data-icon svg { width: 18px; height: 18px; }
+    .data-block h2 { margin: 0; font-size: 14px; }
+    .data-block p { margin: 3px 0 0; color: var(--ink-700); font-size: 12px; }
+    .data-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px; }
+    .data-list span { padding: 5px 7px; border-radius: 7px; background: var(--paper-100); color: var(--ink-700); font-size: 12px; }
+    .danger-zone { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .danger-zone h2 { color: var(--clay-500); font: 700 17px/1.4 var(--font-serif); }
+    .cooling-card { display: none; padding: 15px; margin-top: 12px; background: var(--clay-100); border: 1px solid #dfbab6; border-radius: 14px; }
+    .cooling-card.show { display: block; }
+    .cooling-card strong { color: #824842; font-size: 13px; }
+    .cooling-card p { margin: 5px 0 12px; color: var(--ink-700); font-size: 12px; }
+    .dialog-backdrop { display: none; position: absolute; inset: 0; z-index: 60; align-items: flex-end; padding: 16px; background: rgba(30,38,33,.58); }
+    .dialog-backdrop.show { display: flex; }
+    .confirm-dialog { width: 100%; max-height: 86%; overflow-y: auto; padding: 20px; border-radius: 20px; background: var(--surface); box-shadow: 0 20px 70px rgba(0,0,0,.24); }
+    .confirm-dialog h2 { margin: 0; font: 700 22px/1.4 var(--font-serif); }
+    .confirm-dialog p { margin: 8px 0 0; color: var(--ink-700); font-size: 14px; }
+    .impact-list { margin: 16px 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .impact-list li { padding: 10px 12px; border-radius: 10px; background: var(--paper-100); color: var(--ink-700); font-size: 13px; }
+    .dialog-actions { display: grid; grid-template-columns: .8fr 1.2fr; gap: 10px; margin-top: 16px; }
+    .delete-confirm-step[hidden] { display: none; }
+    .confirm-field { display: grid; gap: 7px; margin-top: 16px; font-size: 13px; color: var(--ink-700); }
+    .confirm-field input { min-height: 48px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--ink-900); background: var(--surface); font-size: 16px; }
+
+    /* Institution desktop */
+    .institution { height: 100%; display: grid; grid-template-columns: 190px 1fr; background: #f5f3ed; overflow: hidden; }
+    .biz-sidebar { padding: 22px 16px; background: #334b40; color: #f8f5ed; }
+    .biz-brand { font: 700 18px/1.2 var(--font-serif); padding: 0 8px 22px; }
+    .biz-brand small { display: block; margin-top: 5px; color: rgba(255,255,255,.76); font: 500 12px/1.4 var(--font-sans); }
+    .biz-nav { display: grid; gap: 4px; }
+    .biz-nav button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: rgba(255,255,255,.78); text-align: left; padding: 0 11px; cursor: pointer; font-size: 13px; }
+    .biz-nav button.active { color: #fff; background: rgba(255,255,255,.12); font-weight: 700; }
+    .biz-main { overflow: auto; }
+    .biz-topbar { height: 64px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .biz-topbar h1 { margin: 0; font-size: 16px; }
+    .account-chip { color: var(--ink-700); font-size: 12px; }
+    .biz-content { padding: 22px 24px 40px; }
+    .biz-title-row { display: flex; justify-content: space-between; align-items: center; }
+    .biz-title-row h2 { margin: 0; font: 700 24px/1.3 var(--font-serif); }
+    .biz-title-row p { margin: 4px 0 0; color: var(--ink-700); font-size: 13px; }
+    .biz-title-row .primary-btn { min-height: 44px; padding: 9px 16px; font-size: 13px; }
+    .metric-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-top: 20px; }
+    .metric { padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    .metric span { color: var(--ink-700); font-size: 12px; }
+    .metric strong { display: block; margin-top: 8px; font-size: 24px; font-variant-numeric: tabular-nums; }
+    .metric small { color: var(--success); font-size: 12px; }
+    .privacy-boundary { margin-top: 16px; padding: 11px 13px; background: var(--pine-100); color: var(--pine-700); border-radius: 10px; font-size: 12px; }
+    .biz-lower { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; margin-top: 14px; }
+    .table-card, .invite-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .table-card h3, .invite-card h3 { margin: 0 0 13px; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { color: var(--ink-500); text-align: left; font-weight: 600; padding: 8px; background: var(--paper-100); }
+    td { padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    .state { display: inline-block; padding: 4px 6px; border-radius: 6px; background: var(--paper-100); color: var(--ink-700); }
+    .state.ok { background: #e1ebe4; color: var(--success); }
+    .field { display: grid; gap: 5px; margin-bottom: 10px; }
+    .field label { color: var(--ink-700); font-size: 12px; }
+    .field input, .field select { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 8px 10px; color: var(--ink-900); font-size: 13px; }
+    .consent-box { min-height: 44px; padding: 10px; display: flex; align-items: flex-start; gap: 7px; background: var(--amber-100); border-radius: 8px; font-size: 12px; color: #664115; cursor: pointer; }
+    .consent-box input { width: 18px; height: 18px; flex: none; margin-top: 1px; accent-color: var(--pine-700); }
+    .consent-audit { margin-top: 8px; color: var(--ink-700); font-size: 12px; line-height: 1.6; }
+
+    .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); padding: 10px 16px; border-radius: 10px; background: var(--ink-900); color: #fff; font-size: 12px; opacity: 0; pointer-events: none; transition: .22s ease; z-index: 100; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 1120px) {
+      .studio-grid { grid-template-columns: 190px minmax(400px,1fr); }
+      .notes-panel { display: none; }
+      .device.wide { width: min(850px, calc(100vw - 250px)); }
+    }
+    @media (max-width: 720px) {
+      .studio-header { position: relative; min-height: 66px; padding: 12px 16px; }
+      .header-quote { display: none; }
+      .studio-grid { display: block; padding: 0; min-height: auto; }
+      .scene-nav { position: sticky; top: 0; z-index: 40; display: flex; overflow-x: auto; gap: 6px; padding: 10px 12px; background: rgba(243,238,227,.96); border-bottom: 1px solid var(--line); scrollbar-width: none; }
+      .scene-nav::-webkit-scrollbar { display: none; }
+      .panel-title, .mode-divider { display: none; }
+      .scene-button { min-width: max-content; display: flex; padding: 8px 11px; min-height: 40px; background: rgba(255,255,255,.35); }
+      .scene-button:hover { transform: none; }
+      .preview-stage { min-height: 0; padding: 0; display: block; overflow: visible; }
+      .device, .device.wide { width: 100%; height: calc(100vh - 122px); min-height: 640px; border: 0; border-radius: 0; box-shadow: none; }
+      .device::before { display: none; }
+      .fixed-action { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+      .setting-row { padding: 12px; gap: 8px; }
+      .price-action { grid-template-columns: 1fr; gap: 8px; }
+      .selected-price { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+      .price-action .primary-btn { width: 100%; }
+      .screen[data-screen="plans"] .content { padding-bottom: 168px !important; }
+      .institution { grid-template-columns: 140px minmax(620px,1fr); }
+      .screen[data-screen="institution"] { overflow-x: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    }
+    @media (prefers-color-scheme: dark) {
+      body[data-theme="dark"] {
+        --paper-50: #202620; --paper-100: #282f29; --surface: #2c332d; --surface-strong: #343c35;
+        --ink-900: #f0ede4; --ink-700: #d2d1c9; --ink-500: #a6aba4; --line: #465048;
+        --pine-700: #a8c5b2; --pine-500: #86a591; --pine-100: #34493c;
+        --amber-500: #daa66d; --amber-100: #4b3c2c; --clay-500: #c7817b; --clay-100: #493433;
+      }
+      body[data-theme="dark"] .primary-btn { color: #1e2a23; }
+      body[data-theme="dark"] .cover-copy,
+      body[data-theme="dark"] .cover-top,
+      body[data-theme="dark"] .nfc-card { color: #fff; }
+      body[data-theme="dark"] .device { border-color: #151a16; }
+      body[data-theme="dark"] .pet-thumb,
+      body[data-theme="dark"] .gallery-art,
+      body[data-theme="dark"] .gallery-tile { opacity: .9; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="sr-only" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.2 12 4l9 7.2v8.3a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5Z M9 21v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v17H6.5A2.5 2.5 0 0 0 4 22Zm16 0A2.5 2.5 0 0 0 17.5 3H13v17h4.5a2.5 2.5 0 0 1 2.5 2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="19" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m8.3 10.8 7.4-4.5M8.3 13.2l7.4 4.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-light" viewBox="0 0 24 24"><path d="M12 3c1.5 2.2 4 4.5 4 8a4 4 0 0 1-8 0c0-2.1 1.1-4.2 4-8Z M7 21h10M8 17h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M19.5 4.5C13 4.2 6.4 6.2 5.2 12.2c-.9 4.5 3 7.8 6.9 5.5 3.8-2.2 5-7.5 7.4-13.2ZM5 20c2-4.3 5.1-7.3 9.3-9.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <header class="studio-header">
+    <div class="brand-lockup">
+      <div class="brand-mark"><svg><use href="#i-leaf"/></svg></div>
+      <div><div class="brand-name">宠它一生</div><div class="brand-sub">宠物生命纪念 · 视觉方向「余温」</div></div>
+    </div>
+    <div class="header-quote">记住它怎样生活，<br>不反复提醒它怎样离开。</div>
+  </header>
+
+  <main class="studio-grid">
+    <nav class="scene-nav" aria-label="原型场景">
+      <p class="panel-title">小程序与访客端</p>
+      <button class="scene-button active" data-target="home"><span class="scene-index">01</span><span class="scene-label">首页</span></button>
+      <button class="scene-button" data-target="onboarding"><span class="scene-index">01B</span><span class="scene-label">创建与认领</span></button>
+      <button class="scene-button" data-target="memorial"><span class="scene-index">02</span><span class="scene-label">纪念封面</span></button>
+      <button class="scene-button" data-target="timeline"><span class="scene-index">03</span><span class="scene-label">时间线与相册</span></button>
+      <button class="scene-button" data-target="share"><span class="scene-index">04</span><span class="scene-label">隐私与分享</span></button>
+      <button class="scene-button" data-target="plans"><span class="scene-index">05</span><span class="scene-label">套餐选择</span></button>
+      <button class="scene-button" data-target="checkout"><span class="scene-index">06</span><span class="scene-label">升级结算</span></button>
+      <button class="scene-button" data-target="customize"><span class="scene-index">07</span><span class="scene-label">NFC定制</span></button>
+      <button class="scene-button" data-target="privacy"><span class="scene-index">08</span><span class="scene-label">导出与删除</span></button>
+      <div class="mode-divider"></div>
+      <p class="panel-title">B2B2C机构端</p>
+      <button class="scene-button" data-target="institution"><span class="scene-index">09</span><span class="scene-label">机构工作台</span></button>
+    </nav>
+
+    <section class="preview-stage" aria-label="原型预览">
+      <div class="device" id="device">
+        <div class="app-shell">
+          <section class="screen active" data-screen="home" aria-label="小程序首页">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span>5G</span><i></i></span></div>
+            <div class="appbar"><span></span><h1>宠它一生</h1><button class="icon-button end" aria-label="更多">•••</button></div>
+            <div class="content">
+              <div class="home-greeting"><span class="eyebrow">下午好</span><h2 class="page-heading">把一起生活过的日子，<br>慢慢收好。</h2><p class="page-lead">今天没有必须完成的事，想起它时再回来。</p></div>
+              <button class="memorial-summary card full" data-go="memorial" aria-label="打开团团的纪念空间">
+                <span class="pet-thumb" aria-hidden="true">
+                  <svg viewBox="0 0 180 230" preserveAspectRatio="xMidYMid slice"><rect width="180" height="230" fill="#c9c0ae"/><circle cx="139" cy="41" r="35" fill="#eee5d4" opacity=".72"/><path d="M0 160c45-26 111-22 180 8v62H0Z" fill="#798878"/><ellipse cx="93" cy="141" rx="58" ry="43" fill="#d89a58"/><circle cx="101" cy="91" r="42" fill="#dda462"/><path d="m69 62 15-34 20 30M120 60l27-28-4 42" fill="#c78546"/><ellipse cx="92" cy="103" rx="4" ry="5" fill="#29332d"/><ellipse cx="120" cy="101" rx="4" ry="5" fill="#29332d"/><path d="M103 115c6 5 12 4 17-1" fill="none" stroke="#6b4938" stroke-width="3" stroke-linecap="round"/><path d="M56 144c-21 9-31 29-22 49" fill="none" stroke="#d89a58" stroke-width="16" stroke-linecap="round"/></svg>
+                </span>
+                <span><h3 class="summary-name">团团</h3><div class="summary-years">2012 — 2026</div><p class="summary-quote">“谢谢你，把平凡的日子变得很亮。”</p><span class="summary-meta"><span>48张照片</span><span>7段故事</span></span></span>
+              </button>
+              <button class="privacy-strip card full" data-go="share"><svg><use href="#i-lock"/></svg><span><strong>当前为私密空间</strong><span>只有你和2位共同维护者可以访问</span></span><svg style="margin-left:auto"><use href="#i-arrow"/></svg></button>
+              <div class="section-head"><h2>轻轻继续</h2></div>
+              <div class="gentle-task card"><span class="task-dot"><svg><use href="#i-book"/></svg></span><span class="task-copy"><strong>还有一段故事保存在草稿中</strong><span>“第一次到家” · 昨天保存</span></span><button class="text-link" data-go="timeline">继续写</button></div>
+            </div>
+            <nav class="bottom-nav" aria-label="底部导航"><button class="nav-item active"><svg><use href="#i-home"/></svg>首页</button><button class="nav-item" data-go="plans"><svg><use href="#i-book"/></svg>纪念服务</button><button class="nav-item"><svg><use href="#i-user"/></svg>我的</button></nav>
+          </section>
+
+          <section class="screen" data-screen="onboarding" aria-label="创建或认领纪念空间">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span>5G</span><i></i></span></div><div class="appbar"><button class="icon-button" data-go="home"><svg><use href="#i-back"/></svg></button><h1>开始纪念</h1><span></span></div>
+            <div class="content"><span class="eyebrow">这里还没有纪念空间</span><h2 class="page-heading">从一个名字开始，<br>其余可以慢慢补上。</h2><p class="page-lead">创建和认领最终拥有相同能力；机构不会因此获得纪念内容。</p><div class="entry-stack"><section class="entry-card card"><strong>我想自己创建</strong><span>填写宠物昵称和一张喜欢的照片，之后随时继续完善。</span><button class="primary-btn full" id="startCreate">创建纪念空间</button></section><section class="entry-card card"><strong>我收到了机构邀请</strong><span>扫描二维码或输入邀请码。认领前会再次确认资料和授权。</span><div class="claim-code"><input id="claimCode" aria-label="邀请码" placeholder="输入8位邀请码"><button class="secondary-btn" id="claimInvite">认领</button></div></section></div><div class="plain-notice">默认仅你可见。创建或认领后，再由你决定是否邀请亲友。</div></div>
+          </section>
+
+          <section class="screen memorial-screen" data-screen="memorial" aria-label="团团的纪念封面">
+            <div class="cover-art">
+              <svg aria-label="团团在草地上的生活照片" role="img" viewBox="0 0 390 410" preserveAspectRatio="xMidYMid slice"><rect width="390" height="410" fill="#d9d1bf"/><circle cx="315" cy="92" r="73" fill="#f2e6c9" opacity=".78"/><path d="M0 250c96-48 220-56 390-5v165H0Z" fill="#758777"/><path d="M0 298c115-37 246-27 390 42v70H0Z" fill="#617665"/><ellipse cx="202" cy="275" rx="102" ry="66" fill="#cf8c4b"/><circle cx="216" cy="189" r="73" fill="#dda05d"/><path d="m163 143 23-62 38 55M250 142l51-49-14 77" fill="#bd713a"/><ellipse cx="196" cy="199" rx="7" ry="9" fill="#29332d"/><ellipse cx="249" cy="197" rx="7" ry="9" fill="#29332d"/><path d="M217 220c13 12 27 10 39-3" fill="none" stroke="#6b4938" stroke-width="5" stroke-linecap="round"/><path d="M126 279c-41 18-61 55-43 91" fill="none" stroke="#cf8c4b" stroke-width="29" stroke-linecap="round"/><g fill="#e9ddaf"><circle cx="43" cy="281" r="4"/><circle cx="80" cy="260" r="3"/><circle cx="339" cy="279" r="4"/><circle cx="310" cy="305" r="3"/></g></svg>
+              <div class="cover-shade"></div>
+              <div class="cover-top"><div class="statusbar"><span>9:41</span><span class="status-icons"><span>5G</span><i></i></span></div><div class="appbar"><button class="icon-button" data-go="home" aria-label="返回"><svg><use href="#i-back"/></svg></button><h1></h1><button class="icon-button end" data-go="share" aria-label="分享"><svg><use href="#i-share"/></svg></button></div></div>
+              <div class="cover-copy"><h1>团团</h1><div class="years">2012 — 2026 · 一起生活了14年</div><blockquote>谢谢你，把平凡的日子变得很亮。</blockquote></div>
+            </div>
+            <div class="memorial-body"><div class="view-mode"><strong id="roleLabel">主人管理视图</strong><button id="previewGuest">预览访客视图</button></div><div class="owner-actions"><button class="primary-btn" id="addMemory">＋ 添加回忆</button><button class="secondary-btn" id="editMemorial">编辑封面</button></div><span class="eyebrow">它的故事</span><p class="story-intro">团团是一只很会等人的橘猫。每天傍晚，它都坐在窗边，先认出楼下的脚步声。</p><div class="micro-stats"><span class="micro-pill">48张生活照片</span><span class="micro-pill">7段回忆</span><span class="micro-pill">12位亲友来过</span></div><article class="story-card"><span class="year">2012 · 初秋</span><h2>第一次来到家里</h2><p>那天它躲在纸箱后面，只露出一双眼睛。到了夜里，却悄悄趴在床边睡着了。</p><button class="text-link" data-go="timeline">继续看时间线 →</button></article><div class="guest-actions"><button class="secondary-btn light-button" id="lightBtn"><svg style="width:18px;display:inline;vertical-align:middle"><use href="#i-light"/></svg> 留下一束光</button><button class="secondary-btn" id="messageBtn">写一句话</button></div></div>
+          </section>
+
+          <section class="screen" data-screen="timeline" aria-label="时间线与相册">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span>5G</span><i></i></span></div><div class="appbar"><button class="icon-button" data-go="memorial"><svg><use href="#i-back"/></svg></button><h1>团团的一生</h1><button class="icon-button end" id="addTimeline" aria-label="添加回忆">＋</button></div>
+            <div class="content"><div class="upload-panel card" id="uploadPanel"><strong id="uploadTitle">正在上传“阳台的午后.jpg”</strong><div class="upload-status" id="uploadStatus">已完成 0%</div><div class="meter"><i id="uploadMeter"></i></div><button class="text-link" id="retryUpload" hidden>重新上传</button></div><div class="segmented"><button class="active" data-view="timeline">时间线</button><button data-view="gallery">相册与视频</button></div><div class="timeline-view"><div class="timeline"><article class="timeline-item"><span class="timeline-year">2012 · 初秋</span><h3>第一次来到家里</h3><p>躲了半天，夜里却睡在了床边。</p><div class="gallery-art"><svg viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice"><rect width="320" height="150" fill="#d8cbb7"/><rect x="25" y="18" width="135" height="105" rx="4" fill="#af916c"/><rect x="35" y="29" width="115" height="84" fill="#eadfcf"/><ellipse cx="92" cy="92" rx="38" ry="22" fill="#d78f4d"/><circle cx="105" cy="65" r="25" fill="#df9f5c"/><path d="m85 50 8-22 14 20m15 3 19-18-6 26" fill="#bf743c"/><path d="M168 20h120v110H168z" fill="#f0e8d9"/><path d="M181 45h94M181 65h70M181 85h84" stroke="#bbb2a3" stroke-width="6" stroke-linecap="round"/></svg></div></article><article class="timeline-item"><span class="timeline-year">2016 · 夏天</span><h3>最喜欢阳台的午后</h3><p>晒够太阳以后，它会把爪子搭在花盆边上。</p></article><article class="timeline-item"><span class="timeline-year">2021 · 冬天</span><h3>陪我们搬了第二次家</h3><p>新家第一晚，它照例先巡完每一扇窗。</p></article><article class="timeline-item"><span class="timeline-year">2026 · 春天</span><h3>在熟悉的毯子上道别</h3><p>我们都在身边。那天窗外有很好看的光。</p></article></div></div><div class="gallery-view" hidden><div class="gallery-grid"><div class="gallery-tile"><svg viewBox="0 0 180 240" preserveAspectRatio="xMidYMid slice"><rect width="180" height="240" fill="#bfc8bb"/><circle cx="135" cy="45" r="35" fill="#e9ddbe"/><ellipse cx="91" cy="161" rx="58" ry="43" fill="#d89a58"/><circle cx="100" cy="109" r="42" fill="#dda462"/><path d="m68 79 15-34 20 30m17 2 27-28-4 42" fill="#c78546"/></svg></div><div class="gallery-tile"><svg viewBox="0 0 140 110"><rect width="140" height="110" fill="#d7c7ae"/><ellipse cx="74" cy="73" rx="45" ry="25" fill="#d39555"/><circle cx="84" cy="46" r="27" fill="#dfa463"/></svg></div><div class="gallery-tile"><svg viewBox="0 0 140 110"><rect width="140" height="110" fill="#80917f"/><circle cx="101" cy="27" r="25" fill="#ead9b5"/><ellipse cx="66" cy="81" rx="44" ry="25" fill="#cf8a4a"/></svg></div></div><div class="usage-line"><span>已使用 3.8 GB / 10 GB</span><span>48张图片 · 4段视频</span></div><div class="meter"><i></i></div></div></div>
+          </section>
+
+          <section class="screen" data-screen="share" aria-label="隐私与分享设置">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span>5G</span><i></i></span></div><div class="appbar"><button class="icon-button" data-go="home"><svg><use href="#i-back"/></svg></button><h1>隐私与分享</h1><span></span></div>
+            <div class="content"><span class="eyebrow">默认私密</span><h2 class="page-heading">由你决定，谁能看见。</h2><p class="page-lead">机构、搜索引擎和陌生人都不能发现这个空间。</p><div class="setting-card card"><div class="setting-row"><div class="setting-copy"><strong>访问范围</strong><span>只有拿到新链接的人可以访问</span></div><button class="select-chip">持链接访问</button></div><div class="setting-row"><div class="setting-copy"><strong>链接有效期</strong><span>到期后自动失效</span></div><button class="select-chip">7天</button></div><div class="setting-row"><div class="setting-copy"><strong>允许点灯</strong><span>每位访客每天最多1次，无排行榜</span></div><button class="toggle on" aria-label="允许点灯" aria-pressed="true"></button></div><div class="setting-row"><div class="setting-copy"><strong>允许留言</strong><span>新留言需要你审核后才展示</span></div><button class="toggle on" aria-label="允许留言" aria-pressed="true"></button></div></div><div class="plain-notice">访客不能上传照片或视频。需要共同整理回忆时，请单独邀请对方成为已登录的共同维护者。</div><div class="share-summary card"><h3>这条链接将允许亲友</h3><ul><li>查看封面、故事、时间线和相册</li><li>每天留下1束光</li><li>提交需要你审核的留言</li></ul></div><div class="link-box card" id="linkBox"><span class="link-value">https://ta-life.cn/s/7d9...k2f</span><button class="text-link" id="copyLink">复制</button><button class="text-link" id="revokeLink" style="color:var(--clay-500)">撤销</button></div></div><div class="fixed-action"><button class="primary-btn full" id="createLink">生成7天分享链接</button></div>
+          </section>
+
+          <section class="screen" data-screen="plans" aria-label="套餐选择">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span>5G</span><i></i></span></div><div class="appbar"><button class="icon-button" data-go="home"><svg><use href="#i-back"/></svg></button><h1>纪念服务</h1><span></span></div>
+            <div class="content" style="padding-bottom:120px"><span class="eyebrow">当前拥有：数字纪念版 · 已实付199元</span><h2 class="page-heading">免费版已经足够，<br>需要时再选择更多。</h2><div class="plain-notice card">所有价格均为一次性支付。付费数字权益至少托管10年，不是年费，也不承诺永久。</div><article class="plan-card card" data-plan="免费版" data-price="0"><div class="plan-head"><div><h3 class="plan-name">免费版</h3><p class="plan-desc">50张图片、3段视频、500MB<br>至少3年托管，可完整导出</p></div><div class="plan-price">0元<small>无需支付</small></div><span class="radio-dot"></span></div></article><article class="plan-card card" data-plan="数字纪念版" data-price="199"><div class="plan-head"><div><h3 class="plan-name">数字纪念版</h3><p class="plan-desc">500张图片、50段视频、10GB<br>纪念视频与电子纪念册</p><span class="included">当前权益 · 至少10年托管</span></div><div class="plan-price">199元<small>已拥有</small></div><span class="radio-dot"></span></div></article><article class="plan-card card selected" data-plan="NFC纪念卡套装" data-price="399"><div class="plan-head"><div><h3 class="plan-name">NFC纪念卡套装</h3><p class="plan-desc">定制纪念卡、照片、纪念语、礼盒<br>NFC与二维码双入口</p><span class="included">已含199元数字纪念版，无需另购</span></div><div class="plan-price">399元<small>一次性</small></div><span class="radio-dot"></span></div></article><article class="plan-card card" data-plan="NFC纪念相框套装" data-price="699"><div class="plan-head"><div><h3 class="plan-name">NFC纪念相框套装</h3><p class="plan-desc">定制相框、印刷照片<br>NFC芯片与二维码备份</p><span class="included">已含199元数字纪念版，无需另购</span></div><div class="plan-price">699元<small>一次性</small></div><span class="radio-dot"></span></div></article></div><div class="fixed-action"><div class="price-action"><div class="selected-price"><span id="selectedPlan">NFC纪念卡套装</span><strong id="selectedPrice">补200元</strong></div><button class="primary-btn" id="planCta">补200元升级</button></div></div>
+          </section>
+
+          <section class="screen" data-screen="checkout" aria-label="升级结算">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span>5G</span><i></i></span></div><div class="appbar"><button class="icon-button" data-go="plans"><svg><use href="#i-back"/></svg></button><h1>确认升级</h1><span></span></div>
+            <div class="content" style="padding-bottom:120px"><span class="eyebrow">已购数字纪念版 · 本空间可抵扣一次</span><h2 class="page-heading" id="checkoutHeading">升级纪念卡套装</h2><div class="order-card card"><div class="product-line"><div class="product-mini"><svg><use href="#i-leaf"/></svg></div><div class="product-copy"><h2 id="checkoutProduct">NFC纪念卡套装</h2><p id="checkoutDescription">定制卡与礼盒 · NFC/二维码入口</p><span class="included">数字权益已在原订单中生效</span></div></div><div class="price-table"><div class="price-row"><span>套装价格</span><strong id="checkoutPrice">399元</strong></div><div class="price-row credit"><span>原数字版实付抵扣</span><strong>−199元</strong></div><div class="price-row total"><span>本次应付</span><strong id="checkoutDue">200元</strong></div></div></div><div class="term-card card"><strong>数字权益期限不会重新计算</strong><p>首次生效：2026年8月25日<br>至少托管至：2036年8月24日</p></div><div class="term-card card"><strong>制作与交付说明</strong><div class="fulfillment-list"><div class="fulfillment-row"><strong>配送</strong><span>含中国大陆标准配送；偏远地区如有差额，会在付款前提示</span></div><div class="fulfillment-row"><strong>收货信息</strong><span>支付后填写，开始制作前均可修改</span></div><div class="fulfillment-row"><strong>制作周期</strong><span id="productionTime">效果图确认后约7—10个工作日发出</span></div><div class="fulfillment-row"><strong>退款边界</strong><span>确认效果图前可取消实体部分；确认后仅支持质量问题售后</span></div></div></div><label class="checkline"><input type="checkbox" id="paymentConsent">我已确认应付金额、配送与制作周期、退款规则和数字权益期限。</label></div><div class="fixed-action"><button class="primary-btn full" id="payBtn" disabled>请先确认以上信息</button></div>
+          </section>
+
+          <section class="screen" data-screen="customize" aria-label="NFC纪念卡定制">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span>5G</span><i></i></span></div><div class="appbar"><button class="icon-button" data-go="checkout"><svg><use href="#i-back"/></svg></button><h1>确认电子效果图</h1><span></span></div>
+            <div class="content" style="padding-bottom:100px"><div class="steps"><div class="step done">照片文字</div><div class="step current">效果图</div><div class="step">收货信息</div><div class="step">开始制作</div></div><div class="proof-stage"><div class="nfc-card"><div class="nfc-photo"><svg viewBox="0 0 180 180" preserveAspectRatio="xMidYMid slice"><rect width="180" height="180" fill="#d2c7b4"/><circle cx="137" cy="39" r="33" fill="#eee2c8"/><ellipse cx="93" cy="126" rx="57" ry="40" fill="#d39150"/><circle cx="103" cy="79" r="40" fill="#dda05c"/><path d="m72 53 15-34 20 30m17 2 28-27-7 41" fill="#bf743c"/><ellipse cx="93" cy="87" rx="4" ry="5" fill="#29332d"/><ellipse cx="121" cy="86" rx="4" ry="5" fill="#29332d"/></svg></div><div class="nfc-name">团团</div><div class="nfc-years">2012 — 2026</div><div class="nfc-quote">谢谢你，把平凡的日子变得很亮。</div></div></div><p class="proof-tip">请检查照片、姓名、年份和纪念语。确认后进入收货信息，制作前仍可取消。</p><div class="proof-actions"><button class="secondary-btn" id="editProof">返回修改</button><button class="primary-btn" id="confirmProof">效果图无误</button></div></div>
+          </section>
+
+          <section class="screen" data-screen="privacy" aria-label="数据导出与删除">
+            <div class="statusbar"><span>9:41</span><span class="status-icons"><span>5G</span><i></i></span></div><div class="appbar"><button class="icon-button" data-go="home"><svg><use href="#i-back"/></svg></button><h1>数据与空间</h1><span></span></div>
+            <div class="content"><span class="eyebrow">内容属于你</span><h2 class="page-heading">可以完整带走，<br>也可以体面离开。</h2><section class="data-block card"><div class="data-block-head"><span class="data-icon"><svg><use href="#i-download"/></svg></span><div><h2>导出完整档案</h2><p>通常24小时内完成，下载链接保留24小时</p></div></div><div class="data-list"><span>原始照片</span><span>原始视频</span><span>生命故事</span><span>时间线</span><span>留言</span><span>JSON索引</span></div><button class="secondary-btn full" id="exportBtn">申请生成导出文件</button></section><section class="danger-zone"><h2>删除纪念空间</h2><p class="page-lead">申请后空间立即停止访问，并进入7天冷静期。冷静期结束后执行不可逆删除，备份在随后30天内轮换清理。</p><button class="secondary-btn full" id="deleteBtn" style="margin-top:14px;color:var(--clay-500);border-color:var(--clay-500)">查看删除影响</button><div class="cooling-card" id="coolingCard"><strong>删除申请已提交 · 还剩7天</strong><p>空间现在无法访问，但内容尚未删除。你可以随时撤回申请并恢复原状。</p><button class="secondary-btn full" id="cancelDelete">撤回删除申请</button></div></section></div><div class="dialog-backdrop" id="deleteDialog" role="dialog" aria-modal="true" aria-labelledby="deleteDialogTitle"><div class="confirm-dialog"><div class="delete-impact-step" id="deleteImpactStep"><span class="eyebrow">第1步，共2步</span><h2 id="deleteDialogTitle">先确认会发生什么</h2><p>提交后不会立即永久删除，但团团的空间会马上停止访问。</p><ul class="impact-list"><li>所有分享链接立即失效，亲友和共同维护者无法访问</li><li>NFC与二维码入口会显示空间暂不可访问</li><li>未完成实体订单仅保留履约所需的最小定制文件</li><li>7天内可随时撤回；期满后在线内容不可恢复</li></ul><div class="dialog-actions"><button class="secondary-btn" id="closeDeleteDialog">先不删除</button><button class="danger-btn" id="continueDelete">我已了解，继续</button></div></div><div class="delete-confirm-step" id="deleteConfirmStep" hidden><span class="eyebrow">第2步，共2步</span><h2>输入宠物昵称确认</h2><p>请输入“团团”。提交后空间立即停止访问并进入7天冷静期。</p><label class="confirm-field">宠物昵称<input id="deleteNameInput" autocomplete="off" placeholder="输入团团"></label><div class="dialog-actions"><button class="secondary-btn" id="backDeleteImpact">返回</button><button class="danger-btn" id="confirmDelete" disabled>提交删除申请</button></div></div></div></div>
+          </section>
+
+          <section class="screen" data-screen="institution" aria-label="机构工作台">
+            <div class="institution"><aside class="biz-sidebar"><div class="biz-brand">宠它一生<small>青禾宠物医院 · 湖滨店</small></div><nav class="biz-nav"><button class="active">工作台</button><button>发起纪念邀请</button><button>邀请记录</button><button>订单归因汇总</button><button>结算账单</button><button>员工与门店</button><button>合规提示</button></nav></aside><div class="biz-main"><header class="biz-topbar"><h1>机构工作台</h1><span class="account-chip">林医生 · 机构管理员</span></header><main class="biz-content"><div class="biz-title-row"><div><h2>上午好，林医生</h2><p>本月已有18位主人接管了自己的纪念空间。</p></div><button class="primary-btn" id="newInvite">＋ 发起纪念邀请</button></div><div class="metric-row"><div class="metric"><span>本月邀请</span><strong>24</strong><small>较上月 +3</small></div><div class="metric"><span>主人认领率</span><strong>75%</strong><small>目标 ≥70%</small></div><div class="metric"><span>归因实付订单</span><strong>¥3,392</strong><small>不含退款</small></div><div class="metric"><span>预计分成</span><strong>¥526</strong><small>下月15日前出账</small></div></div><div class="privacy-boundary">隐私边界：机构只能查看邀请状态与归因汇总，不能查看主人照片、故事、留言、共同维护者或详细访问数据。</div><div class="biz-lower"><section class="table-card"><h3>最近邀请</h3><table><thead><tr><th>宠物昵称</th><th>发起时间</th><th>员工</th><th>状态</th></tr></thead><tbody><tr><td>奶糖</td><td>08-25 10:18</td><td>林医生</td><td><span class="state">待认领</span></td></tr><tr><td>豆豆</td><td>08-24 17:42</td><td>周护士</td><td><span class="state ok">已认领</span></td></tr><tr><td>十一</td><td>08-23 13:06</td><td>林医生</td><td><span class="state ok">已认领</span></td></tr><tr><td>小七</td><td>08-22 09:35</td><td>陈医生</td><td><span class="state">已过期</span></td></tr></tbody></table></section><section class="invite-card"><h3>快速发起邀请</h3><div class="field"><label>宠物昵称</label><input value="奶糖"></div><div class="field"><label>种类</label><input value="猫"></div><div class="field"><label>离世日期</label><input value="2026-08-25"></div><div class="field"><label for="consentMethod">主人授权方式</label><select id="consentMethod"><option>现场口头确认</option><option>书面授权确认</option><option>线上勾选确认</option></select></div><label class="consent-box"><input type="checkbox" id="institutionConsent"> <span>我已向主人说明这是免费、可拒绝的纪念服务，并获得明确同意。</span></label><div class="consent-audit" id="consentAudit">尚未确认。勾选后将记录确认人、时间和授权方式。</div><button class="primary-btn full" id="inviteBtn" style="min-height:44px;margin-top:12px" disabled>请先确认主人已授权</button></section></div></main></div></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <aside class="notes-panel" aria-live="polite"><span class="note-kicker" id="noteKicker">SCENE 01</span><h2 class="note-title" id="noteTitle">主人首页</h2><p class="note-body" id="noteBody">首页不催促用户完成纪念，也不展示商品促销。现有纪念空间和隐私状态优先。</p><ul class="note-list" id="noteList"><li>生活照片是第一视觉焦点</li><li>默认私密状态始终可见</li><li>草稿提醒采用低压力表达</li></ul></aside>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const notes = {
+      home: ['SCENE 01','主人首页','首页不催促用户完成纪念，也不展示商品促销。现有纪念空间和隐私状态优先。',['生活照片是第一视觉焦点','默认私密状态始终可见','草稿提醒采用低压力表达']],
+      onboarding: ['SCENE 01B','创建与认领','空状态同时提供自行创建和机构邀请认领，不把机构来源变成使用门槛。',['两条路径获得相同能力','默认仅主人可见','认领前再次确认资料与授权']],
+      memorial: ['SCENE 02','纪念封面','封面先讲生活，再提供纪念互动。主人管理视图与访客预览明确分开，避免角色操作混淆。',['真实照片与主人原话优先','主人可编辑，访客只能受控互动','点灯无数量竞争和连续签到']],
+      timeline: ['SCENE 03','时间线与相册','时间线从相遇开始正向叙事，并允许日期不完整。相册用量对主人透明。',['从生活节点组织回忆','故事与媒体可自由切换','容量在上传前即可查看']],
+      share: ['SCENE 04','隐私与分享','分享前直接说明访客能看什么、能做什么和链接何时失效，匿名链接不提供媒体上传权限。',['默认有效期7天','留言默认需主人审核','共同维护者上传需登录并单独邀请']],
+      plans: ['SCENE 05','套餐选择','先明确免费版已经足够，再展示一次性付费选项。不使用倒计时、稀缺库存或情绪营销。',['199/399/699均标注一次性','399/699明确已含数字版','10年托管与永久承诺严格区分']],
+      checkout: ['SCENE 06','升级结算','套餐选择会完整带入结算页，同时说明配送、制作周期、效果图确认点与退款边界。',['399补200元，699补500元','升级不重置10年起算日','主动确认后才能付款']],
+      customize: ['SCENE 07','NFC定制','实体纪念卡被定位为私密空间入口，而不是内容所有权凭证。效果图确认是进入制作前的明确门槛。',['照片与文字可回退修改','确认前说明退款边界','NFC与二维码指向同一安全入口']],
+      privacy: ['SCENE 08','导出与删除','导出是一级能力。删除先展示影响，再要求输入宠物昵称确认，最后进入7天可撤回冷静期。',['导出包含原始媒体和索引','删除不是一键触发','撤回删除是冷静期主操作']],
+      institution: ['SCENE 09','机构工作台','机构获得业务闭环，但不获得纪念内容。授权必须由员工主动确认，并记录确认人、时间和方式。',['授权默认不勾选','未确认时不能生成邀请','不展示照片、故事、留言或访问详情']]
+    };
+    const device = document.getElementById('device');
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function notify(message) { clearTimeout(toastTimer); toast.textContent = message; toast.classList.add('show'); toastTimer = setTimeout(() => toast.classList.remove('show'), 2200); }
+    function showScreen(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === name));
+      document.querySelectorAll('.scene-button').forEach(b => b.classList.toggle('active', b.dataset.target === name));
+      device.classList.toggle('wide', name === 'institution');
+      const n = notes[name];
+      document.getElementById('noteKicker').textContent = n[0]; document.getElementById('noteTitle').textContent = n[1]; document.getElementById('noteBody').textContent = n[2];
+      document.getElementById('noteList').innerHTML = n[3].map(x => `<li>${x}</li>`).join('');
+      const activeButton = document.querySelector(`.scene-button[data-target="${name}"]`); if (activeButton) activeButton.scrollIntoView({block:'nearest', inline:'nearest'});
+    }
+    document.addEventListener('click', e => {
+      const route = e.target.closest('[data-target],[data-go]');
+      if (route) showScreen(route.dataset.target || route.dataset.go);
+      const toggle = e.target.closest('.toggle'); if (toggle) { toggle.classList.toggle('on'); toggle.setAttribute('aria-pressed', toggle.classList.contains('on')); }
+    });
+    document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelector('.timeline-view').hidden = btn.dataset.view !== 'timeline'; document.querySelector('.gallery-view').hidden = btn.dataset.view !== 'gallery';
+    }));
+    const planDetails = {
+      '免费版': {price: 0, due: 0, cta: '返回纪念空间'},
+      '数字纪念版': {price: 199, due: 0, cta: '返回纪念空间'},
+      'NFC纪念卡套装': {price: 399, due: 200, heading: '升级纪念卡套装', description: '定制卡与礼盒 · NFC/二维码入口', production: '效果图确认后约7—10个工作日发出'},
+      'NFC纪念相框套装': {price: 699, due: 500, heading: '升级纪念相框套装', description: '定制相框与印刷照片 · NFC/二维码入口', production: '效果图确认后约10—15个工作日发出'}
+    };
+    let selectedPlanName = 'NFC纪念卡套装';
+    let currentDue = 200;
+    function selectPlan(card) {
+      selectedPlanName = card.dataset.plan;
+      const detail = planDetails[selectedPlanName];
+      document.querySelectorAll('.plan-card').forEach(c => c.classList.toggle('selected', c === card));
+      document.getElementById('selectedPlan').textContent = selectedPlanName;
+      document.getElementById('selectedPrice').textContent = detail.due ? `补${detail.due}元` : (detail.price === 199 ? '已拥有' : '0元');
+      document.getElementById('planCta').textContent = detail.due ? `补${detail.due}元升级` : detail.cta;
+    }
+    function renderCheckout() {
+      const detail = planDetails[selectedPlanName];
+      currentDue = detail.due;
+      document.getElementById('checkoutHeading').textContent = detail.heading;
+      document.getElementById('checkoutProduct').textContent = selectedPlanName;
+      document.getElementById('checkoutDescription').textContent = detail.description;
+      document.getElementById('checkoutPrice').textContent = `${detail.price}元`;
+      document.getElementById('checkoutDue').textContent = `${detail.due}元`;
+      document.getElementById('productionTime').textContent = detail.production;
+      document.getElementById('paymentConsent').checked = false;
+      document.getElementById('payBtn').disabled = true;
+      document.getElementById('payBtn').textContent = '请先确认以上信息';
+      document.querySelector('.proof-stage').classList.toggle('frame-product', detail.price === 699);
+    }
+    document.querySelectorAll('.plan-card').forEach(card => card.addEventListener('click', () => selectPlan(card)));
+    document.getElementById('planCta').addEventListener('click', () => {
+      const detail = planDetails[selectedPlanName];
+      if (!detail.due) { notify(selectedPlanName === '数字纪念版' ? '当前数字纪念版权益仍在有效期内' : '免费版可继续使用，无需支付'); showScreen('home'); return; }
+      renderCheckout(); showScreen('checkout');
+    });
+    document.getElementById('createLink').addEventListener('click', () => { document.getElementById('linkBox').classList.add('show'); notify('7天分享链接已生成'); });
+    document.getElementById('copyLink').addEventListener('click', () => notify('分享链接已复制，可随时撤销'));
+    document.getElementById('revokeLink').addEventListener('click', () => { document.getElementById('linkBox').classList.remove('show'); notify('旧分享链接已撤销并立即失效'); });
+    document.getElementById('startCreate').addEventListener('click', () => { notify('原型：进入昵称、照片与年龄声明'); setTimeout(() => showScreen('home'), 500); });
+    document.getElementById('claimInvite').addEventListener('click', () => {
+      const code = document.getElementById('claimCode').value.trim();
+      if (code.length !== 8) { notify('请输入机构提供的8位邀请码'); document.getElementById('claimCode').focus(); return; }
+      notify('邀请有效，下一步确认宠物资料与授权');
+    });
+    let uploadTimer;
+    function startUpload(shouldFail) {
+      clearInterval(uploadTimer);
+      const panel = document.getElementById('uploadPanel');
+      const meter = document.getElementById('uploadMeter');
+      const status = document.getElementById('uploadStatus');
+      const retry = document.getElementById('retryUpload');
+      let progress = 0;
+      panel.classList.add('show'); retry.hidden = true; meter.style.width = '0%'; status.textContent = '已完成 0%';
+      uploadTimer = setInterval(() => {
+        progress += 16; meter.style.width = `${Math.min(progress, 100)}%`; status.textContent = `已完成 ${Math.min(progress, 100)}%`;
+        if (shouldFail && progress >= 64) { clearInterval(uploadTimer); status.textContent = '网络中断，原文件已保留'; retry.hidden = false; notify('上传未完成，可以重新尝试'); }
+        if (!shouldFail && progress >= 100) { clearInterval(uploadTimer); status.textContent = '上传完成，正在进行内容审核'; notify('照片已上传，仅你可见，审核后再展示'); }
+      }, 180);
+    }
+    document.getElementById('addTimeline').addEventListener('click', () => startUpload(true));
+    document.getElementById('retryUpload').addEventListener('click', () => startUpload(false));
+    document.getElementById('previewGuest').addEventListener('click', e => {
+      const memorial = document.querySelector('.memorial-screen');
+      const isGuest = memorial.classList.toggle('guest-mode');
+      document.getElementById('roleLabel').textContent = isGuest ? '访客预览 · 不显示管理入口' : '主人管理视图';
+      e.currentTarget.textContent = isGuest ? '退出访客预览' : '预览访客视图';
+      notify(isGuest ? '正在预览亲友看到的页面' : '已返回主人管理视图');
+    });
+    document.getElementById('addMemory').addEventListener('click', () => { showScreen('timeline'); notify('可以从时间线添加新的回忆'); });
+    document.getElementById('editMemorial').addEventListener('click', () => notify('原型：进入封面、介绍与年份编辑'));
+    document.getElementById('lightBtn').addEventListener('click', e => { e.currentTarget.innerHTML = '今天的这束光已经留下'; e.currentTarget.disabled = true; notify('谢谢你来看看团团'); });
+    document.getElementById('messageBtn').addEventListener('click', () => notify('留言将先交给主人审核'));
+    document.getElementById('paymentConsent').addEventListener('change', e => {
+      document.getElementById('payBtn').disabled = !e.currentTarget.checked;
+      document.getElementById('payBtn').textContent = e.currentTarget.checked ? `微信支付 ${currentDue}元` : '请先确认以上信息';
+    });
+    document.getElementById('payBtn').addEventListener('click', () => { notify(`原型：支付${currentDue}元成功，进入定制`); setTimeout(() => showScreen('customize'), 600); });
+    document.getElementById('editProof').addEventListener('click', () => notify('原型：返回照片和文字编辑'));
+    document.getElementById('confirmProof').addEventListener('click', e => { e.currentTarget.textContent = '已确认，填写收货信息'; notify('效果图V2已确认并留档'); });
+    document.getElementById('exportBtn').addEventListener('click', e => { e.currentTarget.textContent = '正在生成 · 预计24小时内完成'; e.currentTarget.disabled = true; notify('导出申请已提交'); });
+    const deleteDialog = document.getElementById('deleteDialog');
+    const deleteImpactStep = document.getElementById('deleteImpactStep');
+    const deleteConfirmStep = document.getElementById('deleteConfirmStep');
+    const deleteNameInput = document.getElementById('deleteNameInput');
+    function closeDeleteDialog() { deleteDialog.classList.remove('show'); deleteImpactStep.hidden = false; deleteConfirmStep.hidden = true; deleteNameInput.value = ''; document.getElementById('confirmDelete').disabled = true; }
+    document.getElementById('deleteBtn').addEventListener('click', () => { deleteDialog.classList.add('show'); document.getElementById('closeDeleteDialog').focus(); });
+    document.getElementById('closeDeleteDialog').addEventListener('click', closeDeleteDialog);
+    document.getElementById('continueDelete').addEventListener('click', () => { deleteImpactStep.hidden = true; deleteConfirmStep.hidden = false; deleteNameInput.focus(); });
+    document.getElementById('backDeleteImpact').addEventListener('click', () => { deleteImpactStep.hidden = false; deleteConfirmStep.hidden = true; });
+    deleteNameInput.addEventListener('input', e => { document.getElementById('confirmDelete').disabled = e.currentTarget.value.trim() !== '团团'; });
+    document.getElementById('confirmDelete').addEventListener('click', () => { closeDeleteDialog(); document.getElementById('coolingCard').classList.add('show'); document.getElementById('deleteBtn').hidden = true; notify('已进入7天冷静期，内容尚未删除'); });
+    document.getElementById('cancelDelete').addEventListener('click', () => { document.getElementById('coolingCard').classList.remove('show'); document.getElementById('deleteBtn').hidden = false; notify('删除申请已撤回，空间恢复访问'); });
+    const institutionConsent = document.getElementById('institutionConsent');
+    institutionConsent.addEventListener('change', e => {
+      const inviteBtn = document.getElementById('inviteBtn');
+      inviteBtn.disabled = !e.currentTarget.checked;
+      inviteBtn.textContent = e.currentTarget.checked ? '生成72小时邀请二维码' : '请先确认主人已授权';
+      const method = document.getElementById('consentMethod').value;
+      document.getElementById('consentAudit').textContent = e.currentTarget.checked ? `确认人：林医生 · ${new Date().toLocaleString('zh-CN', {hour12:false})} · ${method}` : '尚未确认。勾选后将记录确认人、时间和授权方式。';
+    });
+    document.getElementById('consentMethod').addEventListener('change', () => { if (institutionConsent.checked) institutionConsent.dispatchEvent(new Event('change')); });
+    document.getElementById('inviteBtn').addEventListener('click', () => notify('72小时邀请二维码已生成，授权记录已留档'));
+    document.getElementById('newInvite').addEventListener('click', () => document.querySelector('.invite-card').scrollIntoView({behavior:'smooth'}));
+    const requestedScreen = new URLSearchParams(location.search).get('screen');
+    if (requestedScreen && notes[requestedScreen]) showScreen(requestedScreen);
+  </script>
+</body>
+</html>

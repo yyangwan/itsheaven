@@ -1,0 +1,73 @@
+name: itsheaven
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-itsheaven}
+      POSTGRES_USER: ${POSTGRES_USER:-itsheaven}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - itsheaven-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - itsheaven-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    profiles: ["application"]
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.api
+    environment:
+      APP_DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-itsheaven}
+      APP_DATABASE_USERNAME: ${POSTGRES_USER:-itsheaven}
+      APP_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      APP_DATA_ENCRYPTION_KEY: ${APP_DATA_ENCRYPTION_KEY:?set APP_DATA_ENCRYPTION_KEY in .env}
+      APP_TOKEN_SIGNING_KEY: ${APP_TOKEN_SIGNING_KEY:?set APP_TOKEN_SIGNING_KEY in .env}
+      APP_STORAGE_CALLBACK_SIGNING_KEY: ${APP_STORAGE_CALLBACK_SIGNING_KEY:?set APP_STORAGE_CALLBACK_SIGNING_KEY in .env}
+      APP_SHARE_TOKEN_PEPPER: ${APP_SHARE_TOKEN_PEPPER:?set APP_SHARE_TOKEN_PEPPER in .env}
+      APP_STORAGE_PROVIDER: ${APP_STORAGE_PROVIDER:-local}
+      APP_STORAGE_UPLOAD_BASE_URL: ${APP_STORAGE_UPLOAD_BASE_URL:-local://uploads}
+      APP_STORAGE_DISPLAY_BASE_URL: ${APP_STORAGE_DISPLAY_BASE_URL:-local://media}
+      APP_FLYWAY_LOCATIONS: filesystem:/app/database/migrations
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    profiles: ["application"]
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.worker
+    environment:
+      APP_DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-itsheaven}
+      APP_DATABASE_USERNAME: ${POSTGRES_USER:-itsheaven}
+      APP_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+volumes:
+  itsheaven-postgres:
+  itsheaven-redis:

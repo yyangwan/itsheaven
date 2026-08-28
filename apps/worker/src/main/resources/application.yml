@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: itsheaven-worker
+  main:
+    web-application-type: none
+  datasource:
+    url: ${APP_DATABASE_URL:jdbc:postgresql://localhost:5432/itsheaven}
+    username: ${APP_DATABASE_USERNAME:itsheaven}
+    password: ${APP_DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${APP_WORKER_DATABASE_POOL_SIZE:5}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+app:
+  worker:
+    media-moderation-mode: ${APP_MEDIA_MODERATION_MODE:local-pass}

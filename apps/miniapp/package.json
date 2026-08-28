@@ -1,0 +1,12 @@
+{
+  "name": "@itsheaven/miniapp",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --pretty false"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
+

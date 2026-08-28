@@ -1,0 +1,13 @@
+.git
+.github
+.idea
+.vscode
+.tools
+.env
+**/target
+**/node_modules
+**/dist
+doc/prototype/*.png
+playwright-report
+test-results
+
