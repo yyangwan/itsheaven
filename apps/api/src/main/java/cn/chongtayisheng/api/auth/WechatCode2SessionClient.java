@@ -1,6 +1,8 @@
 package cn.chongtayisheng.api.auth;
 
 import cn.chongtayisheng.common.api.BusinessException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.SocketTimeoutException;
 import java.time.Duration;
 import java.util.Locale;
@@ -14,15 +16,17 @@ import org.springframework.web.client.RestClientException;
 public class WechatCode2SessionClient {
     private final AuthProperties properties;
     private final RestClient restClient;
+    private final ObjectMapper objectMapper;
 
     @Autowired
-    public WechatCode2SessionClient(AuthProperties properties) {
-        this(properties, restClient(properties));
+    public WechatCode2SessionClient(AuthProperties properties, ObjectMapper objectMapper) {
+        this(properties, restClient(properties), objectMapper);
     }
 
-    WechatCode2SessionClient(AuthProperties properties, RestClient restClient) {
+    WechatCode2SessionClient(AuthProperties properties, RestClient restClient, ObjectMapper objectMapper) {
         this.properties = properties;
         this.restClient = restClient;
+        this.objectMapper = objectMapper;
     }
 
     public WechatSession exchange(String code) {
@@ -41,7 +45,7 @@ public class WechatCode2SessionClient {
         }
         requireWechatCredentials();
         try {
-            var response = restClient.get()
+            var responseBody = restClient.get()
                     .uri(uriBuilder -> uriBuilder
                             .path("/sns/jscode2session")
                             .queryParam("appid", properties.wechatAppId())
@@ -50,10 +54,8 @@ public class WechatCode2SessionClient {
                             .queryParam("grant_type", "authorization_code")
                             .build())
                     .retrieve()
-                    .body(WechatResponse.class);
-            if (response == null) {
-                throw new BusinessException("WECHAT_LOGIN_UNAVAILABLE", "微信登录暂时不可用，请稍后再试", 503);
-            }
+                    .body(String.class);
+            var response = parseResponse(responseBody);
             if (response.errcode() != null && response.errcode() != 0) {
                 throw mapWechatError(response);
             }
@@ -69,6 +71,17 @@ public class WechatCode2SessionClient {
                 throw new BusinessException("WECHAT_LOGIN_TIMEOUT", "微信登录超时，请稍后再试", 504);
             }
             throw new BusinessException("WECHAT_LOGIN_UNAVAILABLE", "微信登录暂时不可用，请稍后再试", 503);
+        }
+    }
+
+    private WechatResponse parseResponse(String responseBody) {
+        if (responseBody == null || responseBody.isBlank()) {
+            throw new BusinessException("WECHAT_LOGIN_UNAVAILABLE", "微信登录暂时不可用，请稍后再试", 503);
+        }
+        try {
+            return objectMapper.readValue(responseBody, WechatResponse.class);
+        } catch (JsonProcessingException exception) {
+            throw new BusinessException("WECHAT_LOGIN_UNAVAILABLE", "微信登录返回数据无法识别", 503);
         }
     }
 

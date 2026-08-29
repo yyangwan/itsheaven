@@ -8,6 +8,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import cn.chongtayisheng.common.api.BusinessException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -22,7 +23,8 @@ class WechatCode2SessionClientTest {
         var server = MockRestServiceServer.bindTo(builder).build();
         var client = new WechatCode2SessionClient(
                 wechatProperties(),
-                builder.build());
+                builder.build(),
+                new ObjectMapper());
 
         server.expect(requestTo("https://api.weixin.qq.com/sns/jscode2session"
                         + "?appid=wx-app-id&secret=wx-secret&js_code=login-code&grant_type=authorization_code"))
@@ -33,7 +35,7 @@ class WechatCode2SessionClientTest {
                 .andExpect(queryParam("grant_type", "authorization_code"))
                 .andRespond(withSuccess("""
                         {"openid":"openid-1","session_key":"session-key-1","unionid":"unionid-1","errcode":0}
-                        """, MediaType.APPLICATION_JSON));
+                        """, MediaType.TEXT_PLAIN));
 
         var session = client.exchange("login-code");
 
@@ -49,13 +51,14 @@ class WechatCode2SessionClientTest {
         var server = MockRestServiceServer.bindTo(builder).build();
         var client = new WechatCode2SessionClient(
                 wechatProperties(),
-                builder.build());
+                builder.build(),
+                new ObjectMapper());
 
         server.expect(requestTo("https://api.weixin.qq.com/sns/jscode2session"
                         + "?appid=wx-app-id&secret=wx-secret&js_code=bad-code&grant_type=authorization_code"))
                 .andRespond(withSuccess("""
                         {"errcode":40029,"errmsg":"invalid code"}
-                        """, MediaType.APPLICATION_JSON));
+                        """, MediaType.TEXT_PLAIN));
 
         assertThatThrownBy(() -> client.exchange("bad-code"))
                 .isInstanceOf(BusinessException.class)
@@ -65,12 +68,33 @@ class WechatCode2SessionClientTest {
     }
 
     @Test
+    void rejectsUnreadableWechatResponse() {
+        var builder = RestClient.builder().baseUrl("https://api.weixin.qq.com");
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var client = new WechatCode2SessionClient(
+                wechatProperties(),
+                builder.build(),
+                new ObjectMapper());
+
+        server.expect(requestTo("https://api.weixin.qq.com/sns/jscode2session"
+                        + "?appid=wx-app-id&secret=wx-secret&js_code=login-code&grant_type=authorization_code"))
+                .andRespond(withSuccess("upstream gateway error", MediaType.TEXT_PLAIN));
+
+        assertThatThrownBy(() -> client.exchange("login-code"))
+                .isInstanceOf(BusinessException.class)
+                .extracting("code", "httpStatus")
+                .containsExactly("WECHAT_LOGIN_UNAVAILABLE", 503);
+        server.verify();
+    }
+
+    @Test
     void mapsWechatRateLimitToRetryLater() {
         var builder = RestClient.builder().baseUrl("https://api.weixin.qq.com");
         var server = MockRestServiceServer.bindTo(builder).build();
         var client = new WechatCode2SessionClient(
                 wechatProperties(),
-                builder.build());
+                builder.build(),
+                new ObjectMapper());
 
         server.expect(requestTo("https://api.weixin.qq.com/sns/jscode2session"
                         + "?appid=wx-app-id&secret=wx-secret&js_code=busy-code&grant_type=authorization_code"))
