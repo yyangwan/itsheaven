@@ -2,10 +2,9 @@
   <view class="cover">
     <view class="topline"><text class="brand">宠它一生</text><text class="privacy">{{memorial.privacy == 'LINK' ? '持链接可见' : '仅你可见'}}</text></view>
     <text class="paw">🐾</text>
-    <text class="eyebrow">一段被好好记住的生命</text>
+    <text class="eyebrow">一段值得珍藏的陪伴</text>
     <text class="pet-name">{{memorial ? memorial.pet.name : '纪念空间'}}</text>
     <text class="epitaph" wx:if="{{memorial && memorial.pet.epitaph}}">{{memorial.pet.epitaph}}</text>
-    <view class="meta" wx:if="{{memorial}}"><text>{{memorial.plan}}</text><text>{{memorial.status}}</text><text>内容版本 v{{memorial.version}}</text></view>
   </view>
 
   <view class="notice">{{message}}</view>
@@ -17,7 +16,7 @@
   </scroll-view>
 
   <view class="panel" wx:if="{{activeTab == 'profile'}}">
-    <text class="section-kicker">基本资料</text><text class="section-title">把它的样子慢慢补完整</text>
+    <text class="section-kicker">关于它</text><text class="section-title">把熟悉的它，慢慢写下来</text>
     <label class="field"><text>宠物名字</text><input maxlength="80" data-field="name" value="{{profile.name}}" bindinput="onProfileInput"/></label>
     <view class="two-columns">
       <label class="field"><text>类型</text><picker range="{{speciesOptions}}" value="{{speciesIndex}}" bindchange="onSpeciesChange"><view class="picker">{{speciesOptions[speciesIndex]}}<text>⌄</text></view></picker></label>
@@ -26,69 +25,69 @@
       <label class="field"><text>生日</text><picker mode="date" data-field="birthDate" value="{{profile.birthDate}}" bindchange="onProfileInput"><view class="picker">{{profile.birthDate || '选填'}}<text>⌄</text></view></picker></label>
       <label class="field"><text>离世日期</text><picker mode="date" data-field="deathDate" value="{{profile.deathDate}}" bindchange="onProfileInput"><view class="picker">{{profile.deathDate || '选填'}}<text>⌄</text></view></picker></label>
     </view>
-    <label class="field"><text>想对 TA 说</text><textarea maxlength="500" data-field="epitaph" value="{{profile.epitaph}}" bindinput="onProfileInput" placeholder="这段话会出现在纪念空间开头"/></label>
+    <label class="field"><text>想对它说</text><textarea maxlength="500" data-field="epitaph" value="{{profile.epitaph}}" bindinput="onProfileInput" placeholder="写一句最想对它说的话"/></label>
     <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="saveProfile">保存资料</button>
-    <text class="safe-note">资料由服务端加密保存，机构无法查看认领后的内容。</text>
+    <text class="safe-note">这些资料默认仅你可见，只有你主动分享后，亲友才能看到。</text>
   </view>
 
   <view class="panel" wx:if="{{activeTab == 'timeline'}}">
-    <text class="section-kicker">时间线</text><text class="section-title">留住一个值得记得的时刻</text>
+    <text class="section-kicker">它的故事</text><text class="section-title">留住一个不想忘记的时刻</text>
     <view class="form-card">
       <label class="field"><text>类型</text><picker range="{{entryTypeOptions}}" value="{{entryTypeIndex}}" bindchange="onEntryTypeChange"><view class="picker">{{entryTypeOptions[entryTypeIndex]}}<text>⌄</text></view></picker></label>
       <label class="field"><text>标题（选填）</text><input maxlength="120" data-field="title" value="{{entryForm.title}}" bindinput="onEntryInput" placeholder="例如：第一次回家"/></label>
       <label class="field"><text>发生日期（选填）</text><picker mode="date" data-field="occurredOn" value="{{entryForm.occurredOn}}" bindchange="onEntryInput"><view class="picker">{{entryForm.occurredOn || '选择日期'}}<text>⌄</text></view></picker></label>
-      <label class="field" wx:if="{{mediaList.length}}"><text>关联一项媒体（选填）</text><picker range="{{mediaList}}" range-key="object_key" bindchange="onEntryMediaChange"><view class="picker">{{entryForm.mediaId ? '已选择一项媒体' : '暂不关联'}}<text>⌄</text></view></picker></label>
+      <label class="field" wx:if="{{mediaList.length}}"><text>添加一张照片或视频（选填）</text><picker range="{{mediaList}}" range-key="displayName" bindchange="onEntryMediaChange"><view class="picker">{{entryForm.mediaId ? '已选择' : '暂不添加'}}<text>⌄</text></view></picker></label>
       <label class="field"><text>正文</text><textarea maxlength="2000" data-field="body" value="{{entryForm.body}}" bindinput="onEntryInput" placeholder="写下你想留住的一刻…"/></label>
       <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="saveEntry">{{editingEntryId ? '保存修改' : '发布这段回忆'}}</button>
       <button class="secondary compact" wx:if="{{editingEntryId}}" bindtap="cancelEntryEdit">取消编辑</button>
-      <text class="safe-note">新增和修改都会进入内容审核，审核通过后才会出现在亲友分享页。</text>
+      <text class="safe-note">为了让分享内容更安心，新内容会在检查后展示给亲友；你自己始终可以查看。</text>
     </view>
     <view class="list">
       <view class="empty" wx:if="{{!entries.length}}">还没有时间线。第一段回忆不必写得很长。</view>
       <view class="timeline-item" wx:for="{{entries}}" wx:key="id">
-        <view class="row-head"><text class="date">{{item.occurred_on || item.created_at}}</text><text class="badge {{item.moderation_status}}">{{item.moderation_status}}</text></view>
+        <view class="row-head"><text class="date">{{item.occurred_on || item.created_at}}</text><text class="badge {{item.moderation_status}}">{{item.moderationLabel}}</text></view>
         <text class="item-title" wx:if="{{item.title}}">{{item.title}}</text><text class="item-body">{{item.body}}</text>
         <text class="rejection" wx:if="{{item.rejection_reason}}">未通过原因：{{item.rejection_reason}}</text>
-        <text class="attachment" wx:if="{{item.media.length}}">已关联 {{item.media.length}} 项媒体</text>
+        <text class="attachment" wx:if="{{item.media.length}}">含 {{item.media.length}} 张照片或视频</text>
         <view class="row-actions"><button class="secondary tiny" data-id="{{item.id}}" bindtap="editEntry">编辑</button><button class="danger tiny" data-id="{{item.id}}" bindtap="deleteEntry">删除</button></view>
       </view>
     </view>
   </view>
 
   <view class="panel" wx:if="{{activeTab == 'media'}}">
-    <text class="section-kicker">照片与视频</text><text class="section-title">选择一张最想留下的画面</text>
+    <text class="section-kicker">照片与视频</text><text class="section-title">收藏那些熟悉的画面</text>
     <button class="choose-card" bindtap="chooseMedia" disabled="{{busy}}">
-      <text class="choose-icon">＋</text><view><text class="choose-title">从相册或相机选择</text><text class="choose-copy">照片或视频将直接上传到短时凭证指定的位置</text></view>
+      <text class="choose-icon">＋</text><view><text class="choose-title">添加照片或视频</text><text class="choose-copy">可以从相册选择，也可以现在拍摄</text></view>
     </button>
-    <view class="selected" wx:if="{{selectedMedia}}"><text>{{selectedMedia.filename}}</text><text>{{selectedMedia.mediaType}} · {{selectedMedia.byteSize}} bytes</text><button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="uploadMedia">确认上传</button></view>
+    <view class="selected" wx:if="{{selectedMedia}}"><text>{{selectedMedia.filename}}</text><text>{{selectedMedia.mediaType == 'IMAGE' ? '照片已选择' : '视频已选择'}}</text><button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="uploadMedia">保存到纪念空间</button></view>
     <view class="list">
       <view class="empty" wx:if="{{!mediaList.length}}">还没有上传媒体。</view>
       <view class="media-item" wx:for="{{mediaList}}" wx:key="id">
-        <view class="media-copy"><text class="item-title">{{item.cover ? '封面 · ' : ''}}{{item.media_type == 'IMAGE' ? '照片' : '视频'}}</text><text>{{item.status}} · 审核 {{item.moderation_status}}</text><text class="object-key">{{item.object_key}}</text><text class="rejection" wx:if="{{item.rejection_reason}}">{{item.rejection_reason}}</text></view>
+        <view class="media-copy"><text class="item-title">{{item.cover ? '封面 · ' : ''}}{{item.typeLabel}}</text><text>{{item.statusLabel}} · {{item.moderationLabel}}</text><text class="rejection" wx:if="{{item.rejection_reason}}">暂未展示：{{item.rejection_reason}}</text></view>
         <view class="row-actions"><button class="secondary tiny" wx:if="{{item.media_type == 'IMAGE' && item.status == 'READY' && item.moderation_status == 'PASSED' && !item.cover}}" data-id="{{item.id}}" bindtap="setCover">设为封面</button><button class="danger tiny" data-id="{{item.id}}" bindtap="deleteMedia">删除</button></view>
       </view>
     </view>
   </view>
 
   <view class="panel" wx:if="{{activeTab == 'share'}}">
-    <text class="section-kicker">隐私与分享</text><text class="section-title">由你决定，谁能看见</text>
+    <text class="section-kicker">隐私与分享</text><text class="section-title">由你决定，和谁一起怀念</text>
     <view class="setting-card">
-      <label class="setting-row"><view><text class="setting-title">亲友权限</text><text class="setting-copy">是否允许点烛和提交待审核留言</text></view><picker range="{{shareScopeOptions}}" value="{{shareScopeIndex}}" bindchange="onShareScopeChange"><text class="select-chip">{{shareScopeOptions[shareScopeIndex]}}</text></picker></label>
-      <label class="setting-row"><view><text class="setting-title">有效期</text><text class="setting-copy">到期后入口自动失效</text></view><picker range="{{shareExpirationOptions}}" value="{{shareExpirationIndex}}" bindchange="onShareExpirationChange"><text class="select-chip">{{shareExpirationOptions[shareExpirationIndex]}}</text></picker></label>
+      <label class="setting-row"><view><text class="setting-title">亲友可以做什么</text><text class="setting-copy">可以只看，也可以留下心意</text></view><picker range="{{shareScopeOptions}}" value="{{shareScopeIndex}}" bindchange="onShareScopeChange"><text class="select-chip">{{shareScopeOptions[shareScopeIndex]}}</text></picker></label>
+      <label class="setting-row"><view><text class="setting-title">链接保留多久</text><text class="setting-copy">到期后将无法继续访问</text></view><picker range="{{shareExpirationOptions}}" value="{{shareExpirationIndex}}" bindchange="onShareExpirationChange"><text class="select-chip">{{shareExpirationOptions[shareExpirationIndex]}}</text></picker></label>
     </view>
     <button class="primary" loading="{{busy}}" disabled="{{busy}}" bindtap="createShareLink">生成分享链接</button>
-    <view class="share-once" wx:if="{{lastShareUrl}}"><text class="warning-title">原始链接只显示一次</text><text class="share-url">{{lastShareUrl}}</text><button class="secondary compact" bindtap="copyShareLink">复制链接</button></view>
-    <text class="subheading">已创建链接</text>
+    <view class="share-once" wx:if="{{lastShareUrl}}"><text class="warning-title">分享链接已生成，请现在复制</text><text class="share-url">{{lastShareUrl}}</text><button class="secondary compact" bindtap="copyShareLink">复制链接</button></view>
+    <text class="subheading">正在使用的分享</text>
     <view class="empty" wx:if="{{!shareLinks.length}}">还没有链接，空间保持私密。</view>
-    <view class="share-row" wx:for="{{shareLinks}}" wx:key="id"><view><text class="item-title">{{item.scope == 'VIEW_COMMENT' ? '可互动' : '仅查看'}}</text><text>{{item.status}}{{item.expires_at ? ' · 到期 ' + item.expires_at : ' · 长期'}}</text></view><button class="danger tiny" wx:if="{{item.status == 'ACTIVE'}}" data-id="{{item.id}}" bindtap="revokeShareLink">撤销</button></view>
-    <text class="safe-note">访客只能读取审核通过的裁剪内容；机构、对象键和内部审核字段不会返回。</text>
+    <view class="share-row" wx:for="{{shareLinks}}" wx:key="id"><view><text class="item-title">{{item.scopeLabel}}</text><text>{{item.statusLabel}}{{item.expires_at ? ' · ' + item.expires_at + ' 到期' : ' · 长期有效'}}</text></view><button class="danger tiny" wx:if="{{item.status == 'ACTIVE'}}" data-id="{{item.id}}" bindtap="revokeShareLink">停止分享</button></view>
+    <text class="safe-note">分享链接只会展示你允许亲友查看的内容。停止分享后，旧链接会立即失效。</text>
   </view>
 
   <view class="panel" wx:if="{{activeTab == 'messages'}}">
-    <text class="section-kicker">亲友留言</text><text class="section-title">每一句想念，都由你决定是否保留</text>
+    <text class="section-kicker">亲友留言</text><text class="section-title">收下亲友留下的想念</text>
     <view class="empty" wx:if="{{!visitorMessages.length}}">还没有亲友留言。</view>
-    <view class="message-item" wx:for="{{visitorMessages}}" wx:key="id"><view class="row-head"><text class="item-title">{{item.nickname}}</text><text class="badge {{item.status}}">{{item.status}}</text></view><text class="item-body">{{item.body}}</text><text class="message-meta">举报 {{item.report_count}} 次 · {{item.created_at}}</text><text class="rejection" wx:if="{{item.rejection_reason}}">{{item.rejection_reason}}</text><button class="danger tiny align-right" data-id="{{item.id}}" bindtap="deleteVisitorMessage">删除留言</button></view>
+    <view class="message-item" wx:for="{{visitorMessages}}" wx:key="id"><view class="row-head"><text class="item-title">{{item.nickname}}</text><text class="badge {{item.status}}">{{item.statusLabel}}</text></view><text class="item-body">{{item.body}}</text><text class="message-meta">{{item.created_at}}{{item.report_count ? ' · 需要再次确认' : ''}}</text><text class="rejection" wx:if="{{item.rejection_reason}}">暂未展示：{{item.rejection_reason}}</text><button class="danger tiny align-right" data-id="{{item.id}}" bindtap="deleteVisitorMessage">删除留言</button></view>
   </view>
 
-  <view class="loading" wx:if="{{busy}}"><text>正在安全处理…</text></view>
+  <view class="loading" wx:if="{{busy}}"><text>正在处理…</text></view>
 </view>
