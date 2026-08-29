@@ -1,0 +1,24 @@
+[Unit]
+Description=Itsheaven background worker
+After=network-online.target postgresql.service itsheaven-api.service
+Wants=network-online.target
+Requires=postgresql.service itsheaven-api.service
+
+[Service]
+Type=simple
+User=itsheaven
+Group=itsheaven
+WorkingDirectory=/opt/itsheaven/current
+EnvironmentFile=/opt/itsheaven/shared/.env
+ExecStart=/usr/bin/java -XX:MaxRAMPercentage=25 -jar /opt/itsheaven/current/apps/worker/target/worker-0.1.0-SNAPSHOT.jar
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
+

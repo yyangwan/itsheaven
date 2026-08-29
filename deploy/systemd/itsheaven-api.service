@@ -1,0 +1,25 @@
+[Unit]
+Description=Itsheaven API
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+Requires=postgresql.service redis-server.service
+
+[Service]
+Type=simple
+User=itsheaven
+Group=itsheaven
+WorkingDirectory=/opt/itsheaven/current
+EnvironmentFile=/opt/itsheaven/shared/.env
+Environment=APP_FLYWAY_LOCATIONS=filesystem:/opt/itsheaven/current/database/migrations
+ExecStart=/usr/bin/java -XX:MaxRAMPercentage=60 -jar /opt/itsheaven/current/apps/api/target/api-0.1.0-SNAPSHOT.jar
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=143
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
+

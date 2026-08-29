@@ -36,6 +36,16 @@ curl --fail http://127.0.0.1/actuator/health
 
 Do not delete named volumes during routine deployment or rollback.
 
+## Native fallback
+
+When the host cannot reliably reach a container registry, use the checked-in
+systemd units and Nginx configuration under `deploy/systemd` and `deploy/nginx`.
+The service environment remains `/opt/itsheaven/shared/.env`, and the active
+release remains the `/opt/itsheaven/current` symlink. Build both JARs with Java
+21 and Maven, copy the prebuilt web `dist` directories into the release, install
+the unit files and Nginx configuration, then validate the API health endpoint
+before exposing traffic.
+
 ## Production readiness
 
 Before a public WeChat release, configure a domain with HTTPS, a real WeChat
