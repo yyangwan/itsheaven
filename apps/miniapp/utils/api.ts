@@ -64,7 +64,7 @@ export async function loginWithWechat(nickname?: string): Promise<StoredSession>
   const loginResult = await new Promise<{ code: string }>((resolve, reject) => {
     wx.login({ timeout: 10000, success: resolve, fail: reject });
   });
-  if (!loginResult.code) throw new ApiError('WECHAT_CODE_MISSING', '微信登录未返回有效凭证，请重试', 422);
+  if (!loginResult.code) throw new ApiError('WECHAT_CODE_MISSING', '登录没有完成，请重试', 422);
   const response = await request<ApiEnvelope<TokenData>>('/api/v1/auth/wechat-miniapp/login', {
     method: 'POST', data: { code: loginResult.code, nickname: nickname?.trim() || null }, retry: false,
   });
@@ -123,7 +123,7 @@ export async function request<T = unknown>(path: string, options: RequestOptions
   }
   if (response.statusCode < 200 || response.statusCode >= 300) {
     const error = response.data?.error ?? {};
-    throw new ApiError(error.code ?? 'REQUEST_FAILED', error.message ?? `请求失败：${response.statusCode}`, response.statusCode, response.data?.request_id);
+    throw new ApiError(error.code ?? 'REQUEST_FAILED', error.message ?? '暂时无法完成，请稍后重试', response.statusCode, response.data?.request_id);
   }
   return response.data as T;
 }
@@ -137,6 +137,6 @@ export async function putFile(uploadUrl: string, headers: Record<string, string>
     wx.request({ url: uploadUrl, method: 'PUT', data: fileData, header: headers, success: resolve, fail: reject });
   });
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    throw new ApiError('OBJECT_UPLOAD_FAILED', `对象存储上传失败：${response.statusCode}`, response.statusCode);
+    throw new ApiError('OBJECT_UPLOAD_FAILED', '照片或视频上传失败，请稍后重试', response.statusCode);
   }
 }
