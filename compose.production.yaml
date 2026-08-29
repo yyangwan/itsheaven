@@ -1,0 +1,125 @@
+name: itsheaven
+
+x-api-environment: &api-environment
+  APP_DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-itsheaven}
+  APP_DATABASE_USERNAME: ${POSTGRES_USER:-itsheaven}
+  APP_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+  APP_DATA_ENCRYPTION_KEY: ${APP_DATA_ENCRYPTION_KEY:?set APP_DATA_ENCRYPTION_KEY}
+  APP_TOKEN_SIGNING_KEY: ${APP_TOKEN_SIGNING_KEY:?set APP_TOKEN_SIGNING_KEY}
+  APP_STORAGE_CALLBACK_SIGNING_KEY: ${APP_STORAGE_CALLBACK_SIGNING_KEY:?set APP_STORAGE_CALLBACK_SIGNING_KEY}
+  APP_SHARE_TOKEN_PEPPER: ${APP_SHARE_TOKEN_PEPPER:?set APP_SHARE_TOKEN_PEPPER}
+  APP_STORAGE_PROVIDER: ${APP_STORAGE_PROVIDER:-local}
+  APP_STORAGE_UPLOAD_BASE_URL: ${APP_STORAGE_UPLOAD_BASE_URL:-local://uploads}
+  APP_STORAGE_DISPLAY_BASE_URL: ${APP_STORAGE_DISPLAY_BASE_URL:-local://media}
+  APP_WECHAT_LOGIN_MODE: ${APP_WECHAT_LOGIN_MODE:-local}
+  APP_WECHAT_APP_ID: ${APP_WECHAT_APP_ID:-local-miniapp}
+  APP_WECHAT_APP_SECRET: ${APP_WECHAT_APP_SECRET:-}
+  APP_FLYWAY_LOCATIONS: filesystem:/app/database/migrations
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-itsheaven}
+      POSTGRES_USER: ${POSTGRES_USER:-itsheaven}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.api
+    restart: unless-stopped
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.worker
+    restart: unless-stopped
+    environment:
+      APP_DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-itsheaven}
+      APP_DATABASE_USERNAME: ${POSTGRES_USER:-itsheaven}
+      APP_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      APP_MEDIA_MODERATION_MODE: ${APP_MEDIA_MODERATION_MODE:-local-pass}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  public-web:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.web
+      args:
+        WEB_APP: public-web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  institution-web:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.web
+      args:
+        WEB_APP: institution-web
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  operations-web:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.web
+      args:
+        WEB_APP: operations-web
+    restart: unless-stopped
+    ports:
+      - "8082:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  redis-data:
+

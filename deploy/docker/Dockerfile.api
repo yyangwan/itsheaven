@@ -8,7 +8,10 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -pl apps/api -am package -Ds
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system --uid 10001 appuser
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 appuser
 COPY --from=build /workspace/apps/api/target/api-*.jar /app/api.jar
 COPY database/migrations /app/database/migrations
 USER appuser
