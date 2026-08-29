@@ -22,6 +22,14 @@ export class ApiError extends Error {
 
 let refreshPromise: Promise<StoredSession> | null = null;
 
+function clientFailure(code: string, stage: string, error: unknown): ApiError {
+  const errMsg = typeof error === 'object' && error !== null && 'errMsg' in error
+    ? String((error as { errMsg?: unknown }).errMsg ?? '').trim()
+    : '';
+  const detail = errMsg ? `（${errMsg.slice(0, 160)}）` : '';
+  return new ApiError(code, `${stage}失败${detail}`, 0);
+}
+
 export function getSession(): StoredSession | null {
   return wx.getStorageSync(SESSION_KEY) || null;
 }
@@ -62,7 +70,11 @@ function saveSession(data: TokenData): StoredSession {
 export async function loginWithWechat(nickname?: string): Promise<StoredSession> {
   await ensureWechatPrivacyAuthorization();
   const loginResult = await new Promise<{ code: string }>((resolve, reject) => {
-    wx.login({ timeout: 10000, success: resolve, fail: reject });
+    wx.login({
+      timeout: 10000,
+      success: resolve,
+      fail: (error: { errMsg?: string }) => reject(clientFailure('WECHAT_CLIENT_LOGIN_FAILED', '微信登录授权', error)),
+    });
   });
   if (!loginResult.code) throw new ApiError('WECHAT_CODE_MISSING', '登录没有完成，请重试', 422);
   const response = await request<ApiEnvelope<TokenData>>('/api/v1/auth/wechat-miniapp/login', {
@@ -113,7 +125,7 @@ export async function request<T = unknown>(path: string, options: RequestOptions
       data: options.data,
       header: headers,
       success: resolve,
-      fail: reject,
+      fail: (error: { errMsg?: string }) => reject(clientFailure('NETWORK_REQUEST_FAILED', '连接服务', error)),
     });
   });
 
